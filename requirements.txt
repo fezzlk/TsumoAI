@@ -4,8 +4,8 @@ python-multipart==0.0.20
 pydantic==2.10.6
 pydantic-settings==2.7.1
 openai==1.63.0
-Pillow==11.1.0
-pillow-heif==0.21.0
+Pillow==13.0.0
+pillow-heif==1.9.0
 tflite-runtime==2.14.0; platform_system == "Linux"
 # TFLite 2.14 wheels use the NumPy 1.x ABI; newer OpenCV wheels require NumPy 2.
 numpy==1.26.4
