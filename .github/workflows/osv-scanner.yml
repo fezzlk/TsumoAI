@@ -2,7 +2,8 @@ name: OSV-Scanner
 
 # Report-only dependency vulnerability scan (FEZ-217).
 # Findings never fail CI and are not uploaded to Code Scanning; they are
-# written to the job summary. Revisit once the false-positive rate is known.
+# written to the job summary. The job fails only when the scanner itself
+# breaks and writes no report. Revisit once the false-positive rate is known.
 on:
   pull_request:
     branches: [main]
@@ -36,5 +37,8 @@ jobs:
           if [ -f osv-results.md ]; then
             cat osv-results.md >> "$GITHUB_STEP_SUMMARY"
           else
+            # Findings are report-only, but a scanner that wrote no report
+            # did not run correctly; fail so the breakage is visible.
             echo "OSV-Scanner produced no results file." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
