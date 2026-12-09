@@ -222,6 +222,47 @@ def test_model_candidates_marks_evaluations_unavailable_when_history_fails(admin
     assert candidate["evaluation_count"] is None
 
 
+def test_model_candidates_marks_evaluations_unavailable_when_a_record_is_unreadable(admin, fake_gcs):
+    # The unreadable record could be this candidate's evaluation, so neither
+    # "not_evaluated" nor an older latest_evaluation can be reported.
+    fake_gcs({
+        "models/candidates/20260201000000.json": _encode({"version": "20260201000000", "model_sha256": SHA_B}),
+        _accuracy_name("a.json"): _evaluation("2026-02-02", SHA_B),
+        _accuracy_name("b.json"): b"{not json",
+    })
+
+    response = client.get("/api/v1/model/candidates")
+
+    assert response.status_code == 200
+    candidate = response.json()["candidates"][0]
+    assert candidate["evaluation_status"] == "unavailable"
+    assert candidate["evaluation_count"] is None
+    assert candidate["latest_evaluation"] is None
+
+
+def test_model_candidates_marks_evaluations_unavailable_when_a_record_is_not_an_object(admin, fake_gcs):
+    fake_gcs({
+        "models/candidates/20260201000000.json": _encode({"version": "20260201000000", "model_sha256": SHA_B}),
+        _accuracy_name("a.json"): _encode(["not", "an", "object"]),
+    })
+
+    candidate = client.get("/api/v1/model/candidates").json()["candidates"][0]
+
+    assert candidate["evaluation_status"] == "unavailable"
+
+
+def test_accuracy_history_still_skips_unreadable_records(admin, fake_gcs):
+    fake_gcs({
+        _accuracy_name("a.json"): _evaluation("2026-01-02", SHA_A),
+        _accuracy_name("b.json"): b"{not json",
+    })
+
+    response = client.get("/api/v1/metrics/accuracy-history")
+
+    assert response.status_code == 200
+    assert [h["evaluated_at"] for h in response.json()["history"]] == ["2026-01-02"]
+
+
 # ── GET /api/v1/metrics/accuracy-history filters ──
 
 

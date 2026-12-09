@@ -1146,10 +1146,13 @@ def _is_model_version(version: str) -> bool:
     return version.isdigit() and len(version) == 14
 
 
-def _load_accuracy_history(bucket) -> list[dict]:
+def _load_accuracy_history(bucket, strict: bool = False) -> list[dict]:
     """Read recorded recognition evaluations, oldest first.
 
     Missing metrics stay ``None``; they are never reported as 0.
+    Unreadable records are skipped unless ``strict`` is true, in which case
+    the first one raises: callers that infer "not evaluated" from absence
+    cannot tell a skipped record from a missing one.
     """
     history = []
     for blob in bucket.list_blobs(prefix=accuracy_store.prefix + "/"):
@@ -1157,9 +1160,15 @@ def _load_accuracy_history(bucket) -> list[dict]:
             continue
         try:
             data = json.loads(blob.download_as_text())
+            if not isinstance(data, dict):
+                raise ValueError("evaluation record is not an object")
+            payload = data.get("payload", {})
+            if not isinstance(payload, dict):
+                raise ValueError("evaluation payload is not an object")
         except Exception:
+            if strict:
+                raise
             continue
-        payload = data.get("payload", {})
         history.append({
             "evaluated_at": payload.get("evaluated_at", data.get("saved_at")),
             "tile_accuracy": payload.get("tile_accuracy"),
@@ -1378,7 +1387,8 @@ def list_model_candidates(_admin: dict = Depends(require_admin)) -> dict:
         history: list[dict] | None
         try:
             history = _load_accuracy_history(
-                client.bucket(accuracy_store.bucket_name or settings.gcs_bucket_name)
+                client.bucket(accuracy_store.bucket_name or settings.gcs_bucket_name),
+                strict=True,
             )
         except Exception:
             logger.warning("Failed to load accuracy history for model candidates", exc_info=True)
