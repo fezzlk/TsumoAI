@@ -2,14 +2,13 @@ fastapi==0.136.3
 starlette==1.10.0
 uvicorn[standard]==0.34.0
 python-multipart==0.0.33
-pydantic==2.10.6
+pydantic==2.14.4
 pydantic-settings==2.7.1
 openai==1.63.0
 Pillow==13.0.0
 pillow-heif==1.9.0
-tflite-runtime==2.14.0; platform_system == "Linux"
-# TFLite 2.14 wheels use the NumPy 1.x ABI; newer OpenCV wheels require NumPy 2.
-numpy==1.26.4
+ai-edge-litert==2.5.0; platform_system == "Linux"
+numpy==2.4.6
 opencv-python-headless==4.11.0.86
 pytest==9.0.3
 # Used directly by FastAPI TestClient and tests; openai>=3 no longer installs it.

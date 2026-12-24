@@ -187,11 +187,11 @@ def _fake_runtime(monkeypatch, tmp_path, factory):
     labels.write_text("dark\nlight\n")
     monkeypatch.setattr(recognizer, "_TFLITE_PATH", model)
     monkeypatch.setattr(recognizer, "_LABELS_PATH", labels)
-    runtime = ModuleType("tflite_runtime")
-    runtime.interpreter = ModuleType("tflite_runtime.interpreter")
+    runtime = ModuleType("ai_edge_litert")
+    runtime.interpreter = ModuleType("ai_edge_litert.interpreter")
     runtime.interpreter.Interpreter = factory
-    monkeypatch.setitem(sys.modules, "tflite_runtime", runtime)
-    monkeypatch.setitem(sys.modules, "tflite_runtime.interpreter", runtime.interpreter)
+    monkeypatch.setitem(sys.modules, "ai_edge_litert", runtime)
+    monkeypatch.setitem(sys.modules, "ai_edge_litert.interpreter", runtime.interpreter)
 
 
 def test_parallel_load_waits_for_complete_initialization(monkeypatch, tmp_path):

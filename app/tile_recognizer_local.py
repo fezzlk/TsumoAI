@@ -56,7 +56,7 @@ def _load_model() -> None:
             raise FileNotFoundError(f"TFLite model not found at {_TFLITE_PATH}")
 
         try:
-            import tflite_runtime.interpreter as tflite
+            from ai_edge_litert import interpreter as tflite
             interpreter = tflite.Interpreter(model_path=str(_TFLITE_PATH))
         except ImportError:
             import tensorflow as tf
