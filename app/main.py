@@ -18,10 +18,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.config import resolve_gcp_project, settings
 from app.auth import get_current_user, require_admin
-from app.client_address import client_rate_limit_key
 from app.ai_chat import AIChatUnavailableError, answer_ai_chat
 from app.ai_usage_store import AIUsageLimitReached, AIUsageStore
 from app.ai_chat_template_store import AIChatTemplateStore
+from app.client_address import client_rate_limit_key
 from app.gcs_feedback_store import GCSFeedbackStore
 from app.scan_diagnostics_store import ScanDiagnosticsStore
 from app.hand_extraction import extract_hand_from_image, hand_shape_from_estimate_with_warnings
