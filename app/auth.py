@@ -11,16 +11,30 @@ from app.config import settings
 bearer = HTTPBearer(auto_error=False)
 
 
+def _firebase_auth():
+    from firebase_admin import auth, get_app, initialize_app
+
+    try:
+        get_app()
+    except ValueError:
+        initialize_app(options={"projectId": settings.firebase_project_id} if settings.firebase_project_id else None)
+    return auth
+
+
+def delete_login(uid: str) -> None:
+    """Remove the Firebase user, treating an already removed one as done."""
+    auth = _firebase_auth()
+    try:
+        auth.delete_user(uid)
+    except auth.UserNotFoundError:
+        pass
+
+
 def _verify_credentials(
     credentials: HTTPAuthorizationCredentials,
 ) -> dict[str, Any]:
     try:
-        from firebase_admin import auth, get_app, initialize_app
-
-        try:
-            get_app()
-        except ValueError:
-            initialize_app(options={"projectId": settings.firebase_project_id} if settings.firebase_project_id else None)
+        auth = _firebase_auth()
         return auth.verify_id_token(credentials.credentials, check_revoked=True)
     except HTTPException:
         raise

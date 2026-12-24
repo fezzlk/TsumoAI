@@ -17,7 +17,7 @@ from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
 from app.config import resolve_gcp_project, settings
-from app.auth import get_current_user, require_admin
+from app.auth import delete_login, get_current_user, require_admin
 from app.ai_chat import AIChatUnavailableError, answer_ai_chat
 from app.ai_usage_store import AIUsageLimitReached, AIUsageStore
 from app.ai_chat_template_store import AIChatTemplateStore
@@ -187,10 +187,6 @@ a.card:hover{background:#1a3055}
 <div class="grid">
   <a class="card" href="/app/"><div class="icon">📱</div><div class="card-body"><div class="name">TsumoAI アプリ</div><div class="desc">写真から認識・分析／ホーム画面に追加</div></div></a>
   <a class="card" href="/score-ui"><div class="icon">🀄</div><div class="card-body"><div class="name">点数計算UI</div><div class="desc">牌画像から点数を計算</div></div></a>
-  <a class="card" href="/training-data"><div class="icon">📚</div><div class="card-body"><div class="name">学習データ一覧</div><div class="desc">牌分類モデルの学習データ管理</div></div></a>
-  <a class="card" href="/score-dataset"><div class="icon">📊</div><div class="card-body"><div class="name">スコアデータセット</div><div class="desc">点数計算のデータセット管理</div></div></a>
-  <a class="card" href="/docs"><div class="icon">📖</div><div class="card-body"><div class="name">API ドキュメント</div><div class="desc">FastAPI Swagger UI</div></div></a>
-  <a class="card" href="/health"><div class="icon">💚</div><div class="card-body"><div class="name">ヘルスチェック</div><div class="desc">サーバーの稼働状態</div></div></a>
   <a class="card" href="/terms"><div class="icon">📜</div><div class="card-body"><div class="name">利用規約</div><div class="desc">サービスの利用条件</div></div></a>
   <a class="card" href="/privacy"><div class="icon">🔒</div><div class="card-body"><div class="name">プライバシーポリシー</div><div class="desc">データの取り扱い</div></div></a>
 </div>
@@ -206,7 +202,7 @@ h1{font-size:24px;margin-bottom:4px;color:#fff}
 .updated{color:#888;font-size:13px;margin-bottom:24px}
 h2{font-size:17px;color:#4ecca3;margin-top:24px;margin-bottom:8px}
 p,li{font-size:14px;color:#e0e0e0}
-ul{padding-left:20px;margin:4px 0}
+ul,ol{padding-left:20px;margin:4px 0}
 a{color:#4ecca3}
 code{background:#16213e;padding:1px 5px;border-radius:4px;font-size:12px}
 """
@@ -270,13 +266,15 @@ def privacy() -> HTMLResponse:
 <html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>プライバシーポリシー - TsumoAI</title><style>{_LEGAL_STYLE}</style></head><body><main>
 <h1>プライバシーポリシー</h1>
-<p class="updated">最終更新日: 2026-10-09</p>
+<p class="updated">最終更新日: 2026-12-24</p>
 
 <h2>1. 収集する情報と保存方針</h2>
 <p>{provider}（以下「運営者」）は、TsumoAI（以下「本サービス」）の提供にあたり、利用方法に応じて次のように情報を取り扱います。</p>
 <ul>
 <li><b>未ログインでの牌認識・点数計算</b>: 送信された手牌画像・対局データはサーバーのメモリ上に一時保存され、
 送信から{ttl}時間後に自動的に削除されます。永続的なストレージには保存されません。</li>
+<li><b>ログイン情報</b>: Googleアカウントでログインすると、氏名・メールアドレス・プロフィール画像のURLと、
+本サービス用のユーザーIDを、Firebase Authenticationに保存します。</li>
 <li><b>ログインしての投稿（点数フィードバック・データセット・学習画像）</b>: Firebase認証のユーザーIDと、
 投稿内容をGoogle Cloud Storageに保存し、機能・認識モデルの改善に利用します。この情報は「5. 削除」の方法で
 ご自身が削除するまで保持されます。</li>
@@ -285,6 +283,11 @@ def privacy() -> HTMLResponse:
 <li><b>利用履歴</b>: 未ログイン時は認識牌・計算または分析結果・入力条件・AIとの会話を端末内に保存します。
 ログイン中は同じ内容をFirebase認証のユーザーIDに紐付けてCloud Firestoreへ自動同期します。撮影した元画像は
 利用履歴として同期しません。</li>
+<li><b>AI相談</b>: ログイン中にAIへ質問すると、質問文、それまでの会話、手牌、局の情報、アプリの分析結果を、
+回答を作るために外部のAI（OpenAI API）へ送信します。Firebase認証のユーザーID・氏名・メールアドレスは送信しません。
+質問文に個人情報を書かないでください。月ごとの利用回数を、ユーザーIDを変換した値に紐付けてCloud Firestoreへ保存します。</li>
+<li><b>質問テンプレート・ルール設定</b>: ログイン中に保存した質問テンプレートと麻雀のルール設定を、
+Firebase認証のユーザーIDに紐付けてCloud Firestoreへ保存します。</li>
 <li><b>開発者向け撮影診断</b>: 設定で明示的に有効にした端末からのみ、撮影の元画像、検出に使った画像、
 検出枠を重ねた画像、検出枚数・カメラ情報・処理時間などを、Firebase認証のユーザーIDとともに
 Google Cloud Storageへ保存します。無効のときは送信しません。</li>
@@ -294,25 +297,28 @@ Google Cloud Storageへ保存します。無効のときは送信しません。
 </ul>
 
 <h2>2. 利用目的</h2>
-<p>収集した情報は、本サービスの牌認識・点数計算機能の提供、認識モデルの精度改善、
+<p>収集した情報は、本サービスの牌認識・点数計算・AI相談機能の提供、AI相談の利用回数の管理、認識モデルの精度改善、
 および開発者向け撮影診断・不具合調査のためにのみ利用します。</p>
 
 <h2>3. 第三者提供</h2>
-<p>本サービスは牌認識のために外部のAI画像認識API（OpenAI Vision）を、認証にFirebase Authenticationを、
+<p>本サービスは、サーバー内で牌を認識できなかったときの画像認識とAI相談の回答のために外部のAI（OpenAI API）を、認証にFirebase Authenticationを、
 保存先としてGoogle Cloud StorageおよびCloud Firestoreを利用しています。これらの外部サービスへの情報提供は本サービスの提供に
 必要な範囲に限られ、法令に基づく場合を除き、それ以外の第三者への提供は行いません。</p>
 
 <h2>4. 保存期間</h2>
 <p>未ログイン利用時のデータは{ttl}時間で自動削除されます。Google Cloud Storageに保存されたログイン投稿は、
 ユーザーが削除しない限り、本サービスの提供に必要な期間保存します。開発者向け撮影診断の画像と送信された操作・エラーログも
-設定を無効にするだけでは過去分は消えず、手動で削除するまで保存します。Cloud Firestoreへ同期した利用履歴も、
-ユーザーが設定画面から削除するまで保存します。牌認識結果の訂正はサーバーの一時ファイルでのみ扱います。</p>
+設定を無効にするだけでは過去分は消えず、手動で削除するまで保存します。Cloud Firestoreへ保存した利用履歴・
+質問テンプレート・ルール設定・AI相談の利用回数と、ログイン情報も、ユーザーが削除するまで保存します。牌認識結果の訂正はサーバーの一時ファイルでのみ扱います。</p>
 
 <h2>5. 削除</h2>
-<p>ログインして投稿したフィードバック・学習データ・データセットは、認証済みで
-<code>DELETE /api/v1/me/data</code> を呼び出すことでご自身のデータをすべて削除できます（取り消しはできません）。
-利用履歴とAIとの会話はアプリの設定画面にある「利用履歴を削除」から、端末内とアカウント同期分を削除できます。
-API呼び出しが難しい場合は、下記のお問い合わせ窓口からご依頼いただければ運営者が代行して削除します。</p>
+<p>アプリの設定画面にある「アカウントを削除」から、ログイン情報と、アカウントに紐付けて保存したデータを
+すべて削除できます（取り消しはできません）。消える内容と手順は<a href="/account-deletion">アカウントの削除</a>をご覧ください。</p>
+<p>アカウントを残してデータだけを消す場合は、認証済みで <code>DELETE /api/v1/me/data</code> を呼び出してください。
+当月のAI相談の利用回数だけは、上限を管理するため残ります。</p>
+<p>利用履歴とAIとの会話だけなら、アプリの設定画面にある「利用履歴を削除」から、端末内とアカウント同期分を削除できます。</p>
+<p>Google Cloud Storageから削除したデータは、誤って消したときの復元用に最大7日間残り、その後消えます。
+ご自身で操作できない場合は、下記のお問い合わせ窓口からご依頼いただければ運営者が代行して削除します。</p>
 
 <h2>6. 収益化について</h2>
 <p>本サービスは現在無料で提供しています。将来的に収益化を検討する場合も、本ページで告知します。</p>
@@ -322,6 +328,44 @@ API呼び出しが難しい場合は、下記のお問い合わせ窓口から�
 
 <h2>8. お問い合わせ</h2>
 <p>本サービスの情報の取り扱いに関するお問い合わせは、{contact}からご連絡ください。</p>
+</main></body></html>""")
+
+
+@app.get("/account-deletion", include_in_schema=False)
+def account_deletion() -> HTMLResponse:
+    # Google Play requires a page that explains deletion without installing the app.
+    contact = _contact_html()
+    return HTMLResponse(f"""<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アカウントの削除 - TsumoAI</title><style>{_LEGAL_STYLE}</style></head><body><main>
+<h1>アカウントの削除</h1>
+<p class="updated">TsumoAI のアカウントと、保存したデータを削除する方法です。</p>
+
+<h2>アプリから削除する</h2>
+<ol>
+<li>TsumoAI アプリ、または<a href="/app/">Web版</a>を開き、削除したいアカウントでログインします。</li>
+<li>設定画面を開き、「アカウントを削除」を押します。</li>
+<li>消える内容を確認し、「削除する」を押します。</li>
+</ol>
+<p>削除はすぐに行われ、取り消しはできません。</p>
+
+<h2>削除されるもの</h2>
+<ul>
+<li>ログイン情報（氏名・メールアドレス・プロフィール画像のURL）</li>
+<li>利用履歴とAIとの会話</li>
+<li>質問テンプレートとルール設定</li>
+<li>AI相談の利用回数</li>
+<li>投稿した点数フィードバック・牌認識の訂正・データセット・学習画像</li>
+<li>送信した撮影診断と操作・エラーログ</li>
+</ul>
+
+<h2>しばらく残るもの</h2>
+<p>投稿した画像などの Google Cloud Storage 上のデータは、誤って消したときの復元用に最大7日間残り、その後消えます。</p>
+
+<h2>アプリを使えない場合</h2>
+<p>{contact}から削除をご依頼ください。公開される場所には、メールアドレスなどの個人情報を書かないでください。</p>
+
+<p style="margin-top:24px"><a href="/privacy">プライバシーポリシー</a></p>
 </main></body></html>""")
 
 
@@ -1123,31 +1167,63 @@ def training_data_viewer() -> FileResponse:
     return FileResponse(STATIC_DIR / "training_data.html")
 
 
-# --- Privacy: self-service deletion of contributed data ---
+# --- Privacy: self-service deletion ---
 # Anonymous recognize/score calls are never persisted beyond the in-memory
 # repository's TTL (settings.image_ttl_hours), so there is nothing to delete
-# for them. This endpoint only covers data a signed-in user opted to
-# contribute (feedback, dataset uploads, training-data images).
+# for them. Everything stored under a signed-in user's uid is covered here; a
+# new per-user store must be added to _delete_user_data.
+
+
+def _delete_user_data(user: dict, *, closing_account: bool) -> MyDataDeletionResponse:
+    uid = user["uid"]
+    return MyDataDeletionResponse(
+        status="ok",
+        deleted_training_data=training_data_store.delete_by_uid(uid),
+        deleted_score_feedback=gcs_feedback_store.delete_by_uid(uid),
+        deleted_recognition_feedback=recognition_feedback_store.delete_by_uid(uid),
+        deleted_dataset_uploads=gcs_dataset_store.delete_by_uid(uid),
+        deleted_scan_diagnostics=scan_diagnostics_store.delete_by_uid(uid),
+        deleted_history=history_store.delete_all(uid),
+        deleted_question_templates=question_template_store.delete_all(uid),
+        deleted_settings=user_settings_store.delete_all(uid),
+        # While the account stays open, removing this month's count would let
+        # anyone reset their AI chat allowance by deleting their data.
+        deleted_ai_usage=ai_usage_store.delete_all(
+            _ai_usage_subject(user), include_current_period=closing_account
+        ),
+    )
 
 
 @app.delete("/api/v1/me/data", response_model=MyDataDeletionResponse)
 def delete_my_data(_user: dict = Depends(get_current_user)) -> MyDataDeletionResponse:
-    uid = _user.get("uid")
-    if not uid:
+    if not _user.get("uid"):
         raise HTTPException(status_code=400, detail="token has no uid")
     try:
-        return MyDataDeletionResponse(
-            status="ok",
-            deleted_training_data=training_data_store.delete_by_uid(uid),
-            deleted_score_feedback=gcs_feedback_store.delete_by_uid(uid),
-            deleted_recognition_feedback=recognition_feedback_store.delete_by_uid(uid),
-            deleted_dataset_uploads=gcs_dataset_store.delete_by_uid(uid),
-            deleted_scan_diagnostics=scan_diagnostics_store.delete_by_uid(uid),
-        )
+        return _delete_user_data(_user, closing_account=False)
     except Exception as exc:
+        logger.exception("deleting a user's data failed")
         raise HTTPException(
             status_code=503,
-            detail="Failed to delete all contributed data; retry the request",
+            detail="Failed to delete all stored data; retry the request",
+        ) from exc
+
+
+@app.delete("/api/v1/me/account", response_model=MyDataDeletionResponse)
+def delete_my_account(_user: dict = Depends(get_current_user)) -> MyDataDeletionResponse:
+    """Delete the caller's stored data, then their login."""
+    if not _user.get("uid"):
+        raise HTTPException(status_code=400, detail="token has no uid")
+    try:
+        # The login goes last: without it the caller could not authenticate to
+        # retry, and data left behind by a failure would have no owner.
+        deleted = _delete_user_data(_user, closing_account=True)
+        delete_login(_user["uid"])
+        return deleted
+    except Exception as exc:
+        logger.exception("deleting an account failed")
+        raise HTTPException(
+            status_code=503,
+            detail="Failed to delete the account; retry the request",
         ) from exc
 
 
