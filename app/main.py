@@ -21,6 +21,7 @@ from app.auth import get_current_user, require_admin
 from app.ai_chat import AIChatUnavailableError, answer_ai_chat
 from app.ai_usage_store import AIUsageLimitReached, AIUsageStore
 from app.ai_chat_template_store import AIChatTemplateStore
+from app.client_address import client_rate_limit_key
 from app.gcs_feedback_store import GCSFeedbackStore
 from app.scan_diagnostics_store import ScanDiagnosticsStore
 from app.hand_extraction import extract_hand_from_image, hand_shape_from_estimate_with_warnings
@@ -122,6 +123,16 @@ ai_chat_template_store = AIChatTemplateStore()
 ai_usage_store = AIUsageStore()
 
 
+def _drop_expired_windows(windows: dict[str, deque[float]], now: float) -> None:
+    """Forget requests older than a minute, and callers with none left."""
+    for key in list(windows):
+        window = windows[key]
+        while window and now - window[0] >= 60:
+            window.popleft()
+        if not window:
+            del windows[key]
+
+
 @app.middleware("http")
 async def limit_anonymous_recognition(request: Request, call_next):
     if request.method == "POST" and request.url.path in {
@@ -130,11 +141,9 @@ async def limit_anonymous_recognition(request: Request, call_next):
         "/api/v1/recognize-only/jobs",
         "/api/v1/recognize-and-score",
     }:
-        key = request.client.host if request.client else "unknown"
         now = time.monotonic()
-        window = _recognition_rate_windows[key]
-        while window and now - window[0] >= 60:
-            window.popleft()
+        _drop_expired_windows(_recognition_rate_windows, now)
+        window = _recognition_rate_windows[client_rate_limit_key(request)]
         if len(window) >= settings.anonymous_recognition_requests_per_minute:
             return JSONResponse(status_code=429, content={"detail": "recognition rate limit exceeded"})
         window.append(now)

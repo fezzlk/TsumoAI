@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     max_image_bytes: int = 10 * 1024 * 1024
     anonymous_recognition_requests_per_minute: int = 20
+    # Images sent to OpenAI by all callers together, in one server process.
+    paid_recognition_images_per_minute: int = 20
+    openai_timeout_seconds: float = 30.0
+    openai_max_retries: int = 1
     ai_chat_requests_per_minute: int = 5
     free_ai_chat_requests_per_month: int = 3
     subscription_ai_chat_requests_per_month: int = 30

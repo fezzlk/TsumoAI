@@ -59,3 +59,19 @@ def test_answer_ai_chat_rejects_empty_response():
 
     with pytest.raises(AIChatUnavailableError, match="empty"):
         answer_ai_chat(_request(), client=client)
+
+
+def test_answer_ai_chat_client_has_a_deadline(monkeypatch):
+    built = []
+
+    def build(**kwargs):
+        built.append(kwargs)
+        message = SimpleNamespace(content="東です。")
+        create = lambda **_: SimpleNamespace(choices=[SimpleNamespace(message=message)])
+        return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+
+    monkeypatch.setattr("app.ai_chat.OpenAI", build)
+    monkeypatch.setattr("app.ai_chat.settings.openai_api_key", "sk-test")
+
+    assert answer_ai_chat(_request()) == "東です。"
+    assert built == [{"api_key": "sk-test", "timeout": 30.0, "max_retries": 1}]

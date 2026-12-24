@@ -25,7 +25,11 @@ def answer_ai_chat(request: AIChatRequest, *, client: Any | None = None) -> str:
     if client is None:
         if not settings.openai_api_key:
             raise AIChatUnavailableError("OPENAI_API_KEY is not configured")
-        client = OpenAI(api_key=settings.openai_api_key)
+        client = OpenAI(
+            api_key=settings.openai_api_key,
+            timeout=settings.openai_timeout_seconds,
+            max_retries=settings.openai_max_retries,
+        )
 
     payload = {
         "context": request.context.model_dump(mode="json"),

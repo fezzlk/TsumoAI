@@ -3,6 +3,7 @@ import json
 import pytest
 from PIL import Image
 
+from app import hand_extraction
 from app.hand_extraction import (
     RecognitionCancelledError,
     _call_model_for_slots,
@@ -17,6 +18,13 @@ from app.hand_extraction import (
     extract_hand_from_image,
     hand_shape_from_estimate_with_warnings,
 )
+
+
+@pytest.fixture(autouse=True)
+def _reset_paid_recognition_window():
+    hand_extraction._paid_recognition_window.clear()  # process-global state
+    yield
+    hand_extraction._paid_recognition_window.clear()
 
 
 def _tiny_jpeg_bytes() -> bytes:
@@ -285,7 +293,7 @@ def test_extract_hand_single_pass_success(monkeypatch):
     tiles = ["1m", "2m", "3m", "4p", "5p", "6p", "7s", "8s", "9s", "E", "E", "E", "2p", "2p"]
     slots = [{"index": i, "top": t, "candidates": [{"tile": t, "confidence": 0.9}], "ambiguous": False} for i, t in enumerate(tiles)]
     payload = json.dumps({"tiles_count": 14, "slots": slots, "warnings": []})
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _FakeOpenAIResponsesClient(payload))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _FakeOpenAIResponsesClient(payload))
 
     result = extract_hand_from_image(_tiny_jpeg_bytes())
     assert result["tiles_count"] == 14
@@ -301,7 +309,7 @@ def test_extract_hand_multi_pass_applies_ensemble_merge(monkeypatch):
     tiles = ["1m", "2m", "3m", "4p", "5p", "6p", "7s", "8s", "9s", "E", "E", "E", "2p", "2p"]
     slots = [{"index": i, "top": t, "candidates": [{"tile": t, "confidence": 0.9}], "ambiguous": False} for i, t in enumerate(tiles)]
     payload = json.dumps({"tiles_count": 14, "slots": slots, "warnings": []})
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _FakeOpenAIResponsesClient(payload))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _FakeOpenAIResponsesClient(payload))
 
     result = extract_hand_from_image(_tiny_jpeg_bytes())
     assert any("Ensemble merge applied across 3" in w for w in result["warnings"])
@@ -311,7 +319,7 @@ def test_extract_hand_all_passes_failing_returns_fallback(monkeypatch):
     _mock_no_local_recognizer(monkeypatch)
     monkeypatch.setattr("app.hand_extraction.settings.openai_api_key", "sk-test")
     monkeypatch.setattr("app.hand_extraction.settings.recognize_ensemble_passes", 3)
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _FakeOpenAIResponsesClient(RuntimeError("boom")))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _FakeOpenAIResponsesClient(RuntimeError("boom")))
 
     result = extract_hand_from_image(_tiny_jpeg_bytes())
     assert any("All recognition passes failed; fallback was used." in w for w in result["warnings"])
@@ -344,7 +352,7 @@ def test_extract_hand_majority_vote_on_tiles_count(monkeypatch):
         json.dumps({"tiles_count": 14, "slots": slots, "warnings": []}),
         json.dumps({"tiles_count": 13, "slots": slots, "warnings": []}),
     ]
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _SequencedClient(payloads))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _SequencedClient(payloads))
 
     result = extract_hand_from_image(_tiny_jpeg_bytes())
     assert result["tiles_count"] == 14
@@ -354,7 +362,7 @@ def test_extract_hand_stops_on_cancellation(monkeypatch):
     _mock_no_local_recognizer(monkeypatch)
     monkeypatch.setattr("app.hand_extraction.settings.openai_api_key", "sk-test")
     monkeypatch.setattr("app.hand_extraction.settings.recognize_ensemble_passes", 3)
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _FakeOpenAIResponsesClient('{"tiles_count": 14, "slots": []}'))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _FakeOpenAIResponsesClient('{"tiles_count": 14, "slots": []}'))
 
     with pytest.raises(RecognitionCancelledError):
         extract_hand_from_image(_tiny_jpeg_bytes(), should_cancel=lambda: True)
@@ -364,7 +372,7 @@ def test_extract_hand_stops_on_cancellation_between_passes(monkeypatch):
     _mock_no_local_recognizer(monkeypatch)
     monkeypatch.setattr("app.hand_extraction.settings.openai_api_key", "sk-test")
     monkeypatch.setattr("app.hand_extraction.settings.recognize_ensemble_passes", 3)
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _FakeOpenAIResponsesClient('{"tiles_count": 14, "slots": []}'))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _FakeOpenAIResponsesClient('{"tiles_count": 14, "slots": []}'))
 
     calls = {"n": 0}
 
@@ -388,7 +396,7 @@ def test_extract_hand_records_per_pass_failure_and_model_warnings(monkeypatch):
         json.dumps({"tiles_count": 14, "slots": slots, "warnings": ["low contrast"]}),
         json.dumps({"tiles_count": 14, "slots": slots, "warnings": []}),
     ]
-    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda api_key: _SequencedClient(payloads))
+    monkeypatch.setattr("app.hand_extraction.OpenAI", lambda **_: _SequencedClient(payloads))
 
     result = extract_hand_from_image(_tiny_jpeg_bytes())
     assert any("recognition failed" in w and "slots is empty" in w for w in result["warnings"])
@@ -423,3 +431,56 @@ def test_hand_shape_from_estimate_falls_back_to_top1_when_no_winning_combination
     hand, warnings = hand_shape_from_estimate_with_warnings({"slots": slots})
     assert hand.closed_tiles == tiles
     assert any("Could not derive a guaranteed winning hand" in w for w in warnings)
+
+
+def _use_paid_recognition(monkeypatch, limit: int) -> list[dict]:
+    """Route extraction to a fake OpenAI client and record how it was built."""
+    _mock_no_local_recognizer(monkeypatch)
+    monkeypatch.setattr("app.hand_extraction.settings.openai_api_key", "sk-test")
+    monkeypatch.setattr("app.hand_extraction.settings.recognize_ensemble_passes", 1)
+    monkeypatch.setattr("app.hand_extraction.settings.paid_recognition_images_per_minute", limit)
+    tiles = ["1m", "2m", "3m", "4p", "5p", "6p", "7s", "8s", "9s", "E", "E", "E", "2p", "2p"]
+    payload = json.dumps({"tiles_count": 14, "slots": [{"top": tile} for tile in tiles]})
+    built: list[dict] = []
+
+    def build(**kwargs):
+        built.append(kwargs)
+        return _FakeOpenAIResponsesClient(payload)
+
+    monkeypatch.setattr("app.hand_extraction.OpenAI", build)
+    return built
+
+
+def test_paid_recognition_stops_at_the_shared_limit_and_recovers(monkeypatch):
+    built = _use_paid_recognition(monkeypatch, limit=2)
+    clock = {"t": 0.0}
+    monkeypatch.setattr("app.hand_extraction.time.monotonic", lambda: clock["t"])
+
+    allowed = [extract_hand_from_image(_tiny_jpeg_bytes()) for _ in range(2)]
+    blocked = extract_hand_from_image(_tiny_jpeg_bytes())
+
+    assert len(built) == 2
+    assert all(result["warnings"] == [] for result in allowed)
+    assert blocked["warnings"] == ["Paid recognition limit reached; fallback result is used."]
+
+    clock["t"] = 60.0
+    assert extract_hand_from_image(_tiny_jpeg_bytes())["warnings"] == []
+    assert len(built) == 3
+
+
+def test_local_recognition_does_not_use_up_the_paid_limit(monkeypatch):
+    built = _use_paid_recognition(monkeypatch, limit=1)
+    local_result = {"tiles_count": 14, "slots": [], "warnings": []}
+    monkeypatch.setattr("app.tile_recognizer_local.recognize_tiles_local", lambda image_bytes: local_result)
+    for _ in range(3):
+        assert extract_hand_from_image(_tiny_jpeg_bytes()) is local_result
+
+    _mock_no_local_recognizer(monkeypatch)
+    assert extract_hand_from_image(_tiny_jpeg_bytes())["warnings"] == []
+    assert len(built) == 1
+
+
+def test_openai_recognition_client_has_a_deadline(monkeypatch):
+    built = _use_paid_recognition(monkeypatch, limit=1)
+    extract_hand_from_image(_tiny_jpeg_bytes())
+    assert built == [{"api_key": "sk-test", "timeout": 30.0, "max_retries": 1}]
