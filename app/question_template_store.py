@@ -56,3 +56,9 @@ class QuestionTemplateStore:
 
     def delete(self, uid: str, item_id: str) -> None:
         self._collection(uid).document(item_id).delete()
+
+    def delete_all(self, uid: str) -> int:
+        documents = list(self._collection(uid).stream())
+        for document in documents:
+            document.reference.delete()
+        return len(documents)

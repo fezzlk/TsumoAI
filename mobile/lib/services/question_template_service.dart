@@ -156,6 +156,13 @@ class QuestionTemplateService {
     if (uid == all[index].accountUid) unawaited(_deleteRemote(all[index]));
   }
 
+  /// Removes a deleted account's templates from this device only.
+  Future<void> forgetAccount(String uid) async {
+    final all = await _loadAll();
+    if (_lastLoadFailed) throw StateError('Question templates are unreadable');
+    await _writeAll(all.where((item) => item.accountUid != uid));
+  }
+
   Future<List<QuestionTemplate>> synchronize() async {
     final user = AuthService.currentUser;
     if (user == null) return loadLocal();
