@@ -13,8 +13,13 @@ class AuthService {
       '1046222816103-es2vkl6tvapbqlkk8g3bfmeo21ps1rvm.apps.googleusercontent.com';
   static bool _initialized = false;
 
-  static User? get currentUser =>
-      Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
+  /// Stands in for a signed-in user where Firebase is not initialized.
+  @visibleForTesting
+  static User? debugCurrentUser;
+
+  static User? get currentUser => Firebase.apps.isEmpty
+      ? debugCurrentUser
+      : FirebaseAuth.instance.currentUser;
 
   static Stream<User?> authStateChanges() => Firebase.apps.isEmpty
       ? Stream<User?>.value(null)
