@@ -20,3 +20,19 @@ jobs:
       - run: pip install --requirement requirements.txt
       - run: pytest -q
       - run: docker build --tag tsumoai:test .
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      # Keep the version in step with the web build in Dockerfile.
+      - name: Install Flutter
+        run: |
+          git clone --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

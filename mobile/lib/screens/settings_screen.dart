@@ -1,10 +1,12 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../models/score_request.dart';
+import '../services/account_deletion_service.dart';
 import '../services/auth_service.dart';
 import '../services/app_preferences.dart';
 import '../services/diagnostic_log.dart';
@@ -28,6 +30,7 @@ class SettingsScreen extends StatefulWidget {
     required this.ruleSettings,
     required this.onRuleSettingsChanged,
     this.onAuthenticationChanged,
+    this.accountDeletionService,
   });
 
   final bool autoClassify;
@@ -40,6 +43,8 @@ class SettingsScreen extends StatefulWidget {
   /// Re-synchronizes account-bound settings after signing in or out.
   final Future<void> Function()? onAuthenticationChanged;
 
+  final AccountDeletionService? accountDeletionService;
+
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
@@ -50,6 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _showTrainingDataActions;
   bool _checkingAdmin = true;
   bool _isAdmin = false;
+  bool _deletingAccount = false;
 
   @override
   void initState() {
@@ -221,8 +227,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: AppSpacing.xl),
                     OutlinedButton(
                       style: destructiveOutlinedButtonStyle(context),
-                      onPressed: _signOut,
+                      onPressed: _deletingAccount ? null : _signOut,
                       child: const Text('ログアウト'),
+                    ),
+                    const SizedBox(height: AppSpacing.s),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      onPressed: _deletingAccount
+                          ? null
+                          : _confirmDeleteAccount,
+                      child: Text(
+                        _deletingAccount ? 'アカウントを削除しています…' : 'アカウントを削除',
+                      ),
                     ),
                   ],
                 ],
@@ -319,6 +337,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
         context,
       ).showSnackBar(SnackBar(content: Text('ログアウトに失敗しました: $error')));
     }
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('アカウントを削除しますか？'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'ログイン情報と、このアカウントに保存したデータをすべて削除します。\n\n'
+            '・利用履歴とAI会話\n'
+            '・質問テンプレートとルール設定\n'
+            '・投稿した画像、データ、フィードバック\n'
+            '・送信した撮影診断とログ\n\n'
+            '取り消しはできません。',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('キャンセル'),
+          ),
+          FilledButton(
+            style: destructiveButtonStyle(context),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('削除する'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingAccount = true);
+    final onAuthenticationChanged = widget.onAuthenticationChanged;
+    String message;
+    try {
+      final service = widget.accountDeletionService ?? AccountDeletionService();
+      message = await service.deleteAccount()
+          ? 'アカウントを削除しました'
+          : 'アカウントを削除しました。この端末に一部のデータが残っている可能性があります。';
+      _isAdmin = false;
+      try {
+        await onAuthenticationChanged?.call();
+      } catch (_) {
+        // The account is already gone; a settings refresh cannot undo that.
+      }
+    } on DioException catch (error) {
+      message = error.response?.statusCode == 401
+          ? 'アカウントを削除できませんでした。ログインし直してから、もう一度お試しください。'
+          : 'アカウントを削除できませんでした。一部のデータだけ削除された可能性があります。通信状態を確認して、もう一度お試しください。';
+    } catch (_) {
+      message = 'アカウントを削除できませんでした。もう一度お試しください。';
+    }
+    if (!mounted) return;
+    setState(() => _deletingAccount = false);
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openExternalPage(String path) async {

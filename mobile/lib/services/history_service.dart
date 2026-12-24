@@ -210,6 +210,13 @@ class HistoryService {
     }
   }
 
+  /// Removes a deleted account's entries from this device only.
+  Future<void> forgetAccount(String uid) async {
+    final all = await _loadAll();
+    await _writeLocal(all.where((entry) => entry.accountUid != uid));
+    await _clearPendingDeletion(uid);
+  }
+
   Future<void> _uploadIfSignedIn(HistoryEntry entry) async {
     final uid = _currentUidProvider();
     if (uid == null || entry.accountUid != uid) return;
