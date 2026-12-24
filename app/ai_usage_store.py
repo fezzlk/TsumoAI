@@ -8,6 +8,10 @@ from typing import Any, Callable
 from app.config import resolve_gcp_project, settings
 
 
+# The first month in which usage was recorded; nothing older can exist.
+_FIRST_PERIOD = (2026, 10)
+
+
 class AIUsageLimitReached(RuntimeError):
     def __init__(self, status: dict[str, Any]) -> None:
         super().__init__("monthly AI chat limit reached")
@@ -53,8 +57,8 @@ class AIUsageStore:
             reset = datetime(now.year, now.month + 1, 1, tzinfo=timezone.utc)
         return period, reset
 
-    def _document(self, subject: str):
-        period, _ = self._period()
+    def _document(self, subject: str, period: str | None = None):
+        period = period or self._period()[0]
         digest = hashlib.sha256(subject.encode("utf-8")).hexdigest()
         return self._firestore().collection("ai_usage").document(f"{period}_{digest}")
 
@@ -151,3 +155,21 @@ class AIUsageStore:
             transaction.set(document, data, merge=True)
 
         restore(transaction)
+
+    def delete_all(self, subject: str, *, include_current_period: bool) -> int:
+        """Delete a subject's monthly records and return how many existed.
+
+        Deleting the current month hands back the full allowance, so callers
+        must keep it unless the account itself is going away.
+        """
+        current, _ = self._period()
+        year, month = _FIRST_PERIOD
+        deleted = 0
+        while (period := f"{year:04d}-{month:02d}") <= current:
+            if period < current or include_current_period:
+                document = self._document(subject, period)
+                if document.get().exists:
+                    document.delete()
+                    deleted += 1
+            year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+        return deleted

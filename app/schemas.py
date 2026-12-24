@@ -516,3 +516,7 @@ class MyDataDeletionResponse(BaseModel):
     deleted_recognition_feedback: int
     deleted_dataset_uploads: int
     deleted_scan_diagnostics: int = 0
+    deleted_history: int = 0
+    deleted_question_templates: int = 0
+    deleted_settings: int = 0
+    deleted_ai_usage: int = 0

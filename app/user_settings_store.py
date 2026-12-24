@@ -23,14 +23,16 @@ class UserSettingsStore:
             self._client = firestore.Client(project=resolve_gcp_project())
         return self._client
 
-    def _document(self, uid: str, name: str):
+    def _collection(self, uid: str):
         return (
             self._firestore()
             .collection("users")
             .document(uid)
             .collection("settings")
-            .document(name)
         )
+
+    def _document(self, uid: str, name: str):
+        return self._collection(uid).document(name)
 
     def get(self, uid: str, name: str) -> dict[str, Any] | None:
         snapshot = self._document(uid, name).get()
@@ -45,3 +47,9 @@ class UserSettingsStore:
         }
         self._document(uid, name).set(stored)
         return stored
+
+    def delete_all(self, uid: str) -> int:
+        documents = list(self._collection(uid).stream())
+        for document in documents:
+            document.reference.delete()
+        return len(documents)

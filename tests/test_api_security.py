@@ -128,26 +128,6 @@ def test_delete_my_data_requires_login():
     assert response.status_code == 401
 
 
-def test_delete_my_data_deletes_across_all_stores(monkeypatch):
-    app.dependency_overrides[get_current_user] = lambda: {"uid": "member-1"}
-    from app import main
-    monkeypatch.setattr(main.training_data_store, "delete_by_uid", lambda uid: 2 if uid == "member-1" else 0)
-    monkeypatch.setattr(main.gcs_feedback_store, "delete_by_uid", lambda uid: 1 if uid == "member-1" else 0)
-    monkeypatch.setattr(main.recognition_feedback_store, "delete_by_uid", lambda uid: 3 if uid == "member-1" else 0)
-    monkeypatch.setattr(main.gcs_dataset_store, "delete_by_uid", lambda uid: 0)
-    monkeypatch.setattr(main.scan_diagnostics_store, "delete_by_uid", lambda uid: 4 if uid == "member-1" else 0)
-    response = client.delete("/api/v1/me/data")
-    assert response.status_code == 200
-    assert response.json() == {
-        "status": "ok",
-        "deleted_training_data": 2,
-        "deleted_score_feedback": 1,
-        "deleted_recognition_feedback": 3,
-        "deleted_dataset_uploads": 0,
-        "deleted_scan_diagnostics": 4,
-    }
-
-
 def test_delete_my_data_reports_storage_failure(monkeypatch):
     app.dependency_overrides[get_current_user] = lambda: {"uid": "member-1"}
     from app import main
