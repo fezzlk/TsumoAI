@@ -1,5 +1,5 @@
 steps:
-  - name: python:3.11-slim
+  - name: python:3.14-slim
     entrypoint: bash
     args: ["-c", "pip install --no-cache-dir -r requirements.txt && pytest -q"]
   - name: gcr.io/cloud-builders/docker
