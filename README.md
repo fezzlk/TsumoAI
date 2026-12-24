@@ -4,7 +4,7 @@ FastAPI + OpenAI (`gpt-4o-mini`) で、手牌画像から候補抽出し、和�
 
 ## Quickstart
 
-必要なPythonバージョンは3.11です。Dockerだけで起動する場合、ホスト側へのPython環境構築は不要です。
+必要なPythonバージョンは3.14です。Dockerだけで起動する場合、ホスト側へのPython環境構築は不要です。
 
 ```bash
 cp .env.example .env
@@ -15,15 +15,17 @@ docker compose up --build
 ホスト上でテストやスクリプトを実行する場合:
 
 ```bash
-python3.11 -m venv venv
+python3.14 -m venv venv
 venv/bin/python -m pip install --upgrade pip
 venv/bin/python -m pip install -r requirements.txt
 venv/bin/python -m pytest -q
 ```
 
 既存の`venv`がPython 3.9などで作成されている場合は、その環境を削除または別名へ退避してから
-Python 3.11で作り直してください。バックエンドの言語・ランタイム選定理由は
-[`docs/adr/0001-python-runtime.md`](docs/adr/0001-python-runtime.md)に記録しています。
+Python 3.14で作り直してください。バックエンドの言語選定理由は
+[`docs/adr/0001-python-runtime.md`](docs/adr/0001-python-runtime.md)、Pythonのバージョンは
+[`docs/adr/0002-python-3-14.md`](docs/adr/0002-python-3-14.md)に記録しています。
+牌分類モデルの再学習（`ml/`）だけは、TensorFlow 2.15の都合でPython 3.11を使います。
 
 開発時ホットリロード:
 

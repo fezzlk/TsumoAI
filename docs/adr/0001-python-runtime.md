@@ -1,6 +1,6 @@
 # ADR 0001: バックエンド実装言語とPythonランタイム
 
-- 状態: Accepted
+- 状態: Accepted（Pythonのバージョンは [ADR 0002](0002-python-3-14.md) で更新）
 - 決定日: 2026-09-04
 
 ## Context

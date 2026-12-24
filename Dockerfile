@@ -12,7 +12,7 @@ RUN npm ci --omit=dev --prefix tool/web_runtime \
     && flutter pub get \
     && flutter build web --release --pwa-strategy=none --base-href=/app/
 
-FROM python:3.11-slim
+FROM python:3.14-slim
 
 WORKDIR /app
 
