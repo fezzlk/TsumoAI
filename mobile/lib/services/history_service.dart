@@ -53,18 +53,22 @@ class HistoryService {
 
   Future<List<HistoryEntry>> _loadAll() async {
     try {
-      final file = await _file();
-      if (!await file.exists()) return [];
-      final decoded = jsonDecode(await file.readAsString());
-      if (decoded is! List) return [];
-      final entries = decoded
-          .whereType<Map>()
-          .map((item) => HistoryEntry.fromJson(Map<String, dynamic>.from(item)))
-          .toList();
-      return entries;
+      return await _readAll();
     } catch (_) {
       return [];
     }
+  }
+
+  /// Unlike [_loadAll], throws when the stored history cannot be read.
+  Future<List<HistoryEntry>> _readAll() async {
+    final file = await _file();
+    if (!await file.exists()) return [];
+    final decoded = jsonDecode(await file.readAsString());
+    if (decoded is! List) throw const FormatException('History is not a list');
+    return decoded
+        .whereType<Map>()
+        .map((item) => HistoryEntry.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
   }
 
   Future<List<HistoryEntry>> loadLocal() async => _sorted(
@@ -211,8 +215,11 @@ class HistoryService {
   }
 
   /// Removes a deleted account's entries from this device only.
+  ///
+  /// Throws rather than overwrite unreadable history, which may also hold
+  /// entries of other accounts.
   Future<void> forgetAccount(String uid) async {
-    final all = await _loadAll();
+    final all = await _readAll();
     await _writeLocal(all.where((entry) => entry.accountUid != uid));
     await _clearPendingDeletion(uid);
   }

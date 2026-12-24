@@ -155,13 +155,22 @@ void main() {
       expect(requests, isEmpty);
     });
 
-    test('still signs out when a local file cannot be cleared', () async {
-      templates().writeAsStringSync('broken');
-      expect(await service(200).deleteAccount(), isFalse);
-      expect(templates().readAsStringSync(), 'broken');
-      expect(owners(history()), ['other', 'null']);
-      expect(signOuts, 1);
-    });
+    for (final unreadable in ['broken', '{}']) {
+      test('keeps an unreadable file ($unreadable) and signs out', () async {
+        for (final (file, other) in [
+          (templates(), history()),
+          (history(), templates()),
+        ]) {
+          final original = file.readAsStringSync();
+          file.writeAsStringSync(unreadable);
+          expect(await service(200).deleteAccount(), isFalse);
+          expect(file.readAsStringSync(), unreadable);
+          expect(owners(other), ['other', 'null']);
+          file.writeAsStringSync(original);
+        }
+        expect(signOuts, 2);
+      });
+    }
   });
 
   group('SettingsScreen', () {
