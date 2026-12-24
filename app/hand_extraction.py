@@ -2,7 +2,11 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
+import time
+from collections import deque
 from io import BytesIO
+from threading import Lock
 from typing import Any, Callable
 
 from openai import OpenAI
@@ -21,8 +25,30 @@ Use tile codes: 1m-9m,1p-9p,1s-9s,E,S,W,N,P,F,C,5mr,5pr,5sr.
 For each slot, return top and up to 3 candidates with confidence [0,1]."""
 
 
+logger = logging.getLogger(__name__)
+
+_paid_recognition_window: deque[float] = deque()
+_paid_recognition_lock = Lock()
+
+
 class RecognitionCancelledError(Exception):
     pass
+
+
+def _reserve_paid_recognition() -> bool:
+    """Count one image against the limit shared by every caller.
+
+    Per-caller limits cannot bound the OpenAI bill on their own, because one
+    person can call from many addresses.
+    """
+    with _paid_recognition_lock:
+        now = time.monotonic()
+        while _paid_recognition_window and now - _paid_recognition_window[0] >= 60:
+            _paid_recognition_window.popleft()
+        if len(_paid_recognition_window) >= settings.paid_recognition_images_per_minute:
+            return False
+        _paid_recognition_window.append(now)
+        return True
 
 
 def _is_valid_tile_code(tile: str) -> bool:
@@ -235,7 +261,18 @@ def extract_hand_from_image(image_bytes: bytes, should_cancel: Callable[[], bool
     if not settings.openai_api_key:
         return _fallback_result()
 
-    client = OpenAI(api_key=settings.openai_api_key)
+    if not _reserve_paid_recognition():
+        logger.warning("paid recognition limit reached; returning the fallback result")
+        return _fallback_result(
+            extra_warnings=["Paid recognition limit reached; fallback result is used."],
+            include_missing_api_key_warning=False,
+        )
+
+    client = OpenAI(
+        api_key=settings.openai_api_key,
+        timeout=settings.openai_timeout_seconds,
+        max_retries=settings.openai_max_retries,
+    )
     variants = _image_variants(image_bytes)
     passes = max(1, min(settings.recognize_ensemble_passes, len(variants)))
     collected: list[tuple[list[dict[str, Any]], float]] = []
