@@ -1,6 +1,6 @@
 """Tests for the recognize_tiles_local orchestration (model loading, per-tile
 classification loop, confidence gating). These use a fake TFLite interpreter
-injected directly into the module's global state, so no real tflite_runtime
+injected directly into the module's global state, so no real ai_edge_litert
 or tensorflow install is required and no API cost is incurred -- the real
 segmentation pipeline (on a real eval photo) still runs unmodified."""
 
