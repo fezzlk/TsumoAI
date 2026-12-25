@@ -38,7 +38,8 @@ def calculate_payments(
 ) -> tuple[Points, Payments]:
     base = base_override if base_override is not None else base_points(han, fu, kazoe_yakuman_ari=kazoe_yakuman_ari)
     is_dealer = context.seat_wind.value == "E"
-    honba_bonus = context.honba * (300 if context.win_type == "ron" else 100 * (player_count - 1))
+    # One honba is worth 100 per opponent, on ron and tsumo alike: 300, or 200 with three players.
+    honba_bonus = context.honba * 100 * (player_count - 1)
     kyotaku_bonus = context.kyotaku * 1000
 
     if context.win_type == "ron":

@@ -8,9 +8,7 @@ The seed is fixed, so a failure is reproducible. To search wider:
     TSUMOAI_CROSSCHECK_HANDS=200000 TSUMOAI_CROSSCHECK_SEED=7 \
         venv/bin/python -m pytest -q tests/test_scoring_crosscheck.py
 
-Known rule differences that the generator avoids, because the engines differ on purpose:
-- honba on a three-player ron (300 here, 200 in the package), so honba is always 0
-- renpu_fu=2 (the package always gives a double-wind pair 4 fu)
+The generator avoids renpu_fu=2, because the package always gives a double-wind pair 4 fu.
 """
 
 from __future__ import annotations
@@ -146,7 +144,7 @@ def random_case(rng: random.Random) -> Case:
         first_turn = tsumo and not melds and not nuki and rng.random() < 0.03
         seat = rng.choice("ESW" if sanma else WINDS)
         riichi = rng.choice(["riichi", "double_riichi", None]) if closed_hand and not first_turn else None
-        rinshan = tsumo and has_kan and rng.random() < 0.1
+        rinshan = tsumo and (has_kan or nuki) and rng.random() < 0.1
         chankan = not tsumo and rng.random() < 0.05
         last_tile = not first_turn and not rinshan and not chankan and rng.random() < 0.05
         usable = [kind for kind in range(34) if not (sanma and 1 <= kind <= 7)]
@@ -170,6 +168,8 @@ def random_case(rng: random.Random) -> Case:
                 "houtei": last_tile and not tsumo,
                 "rinshan": rinshan,
                 "chankan": chankan,
+                "honba": rng.randint(0, 3),
+                "kyotaku": rng.randint(0, 2),
                 "tenhou": first_turn and seat == "E",
                 "chiihou": first_turn and seat != "E",
                 "dora_indicators": [index_to_tile(k) for k in rng.sample(usable, rng.randint(0, 2))],
@@ -210,6 +210,8 @@ def score_ours(case: Case) -> dict:
         "dealer_pays": points.tsumo_dealer_pay,
         "others_pay": points.tsumo_non_dealer_pay,
         "received": result.payments.hand_points_received,
+        "honba": result.payments.honba_bonus,
+        "total": result.payments.total_received,
         "yakuman": sorted(result.yakuman),
     }
     if not result.yakuman:
@@ -259,6 +261,8 @@ def score_reference(case: Case) -> dict:
         player_wind=EAST + WINDS.index(context["seat_wind"]),
         round_wind=EAST + WINDS.index(context["round_wind"]),
         num_nuki_dora=case.nuki,
+        tsumi_number=context["honba"],
+        kyoutaku_number=context["kyotaku"],
         options=OptionalRules(
             has_open_tanyao=rules["kuitan_ari"],
             has_aka_dora=rules["aka_ari"],
@@ -280,12 +284,17 @@ def score_reference(case: Case) -> dict:
     if result.error:
         return {"error": result.error}
 
-    main, additional = result.cost["main"], result.cost["additional"]
+    cost = result.cost
+    main, additional = cost["main"], cost["additional"]
+    additional_payers = 1 if rules["variant"] == "sanma" else 2
+    honba = cost["main_bonus"] + additional_payers * cost["additional_bonus"]
     scored = {
         "ron": 0 if tsumo else main,
         "dealer_pays": main if tsumo else 0,
         "others_pay": additional if tsumo else 0,
-        "received": result.cost["total"],
+        "received": cost["total"] - honba - cost["kyoutaku_bonus"],
+        "honba": honba,
+        "total": cost["total"],
         "yakuman": sorted(YAKU_NAMES[item.name] for item in result.yaku if item.is_yakuman),
     }
     if not scored["yakuman"]:

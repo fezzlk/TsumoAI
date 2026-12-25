@@ -79,6 +79,18 @@ def test_nuki_dora_alone_is_not_a_ron_yaku():
         score_hand_shape(hand, context(), SANMA)
 
 
+def test_rinshan_counts_after_extracting_north():
+    hand = HandInput(closed_tiles=HAND, win_tile="2s", extracted_tiles=["N"])
+    baseline = score_hand_shape(hand, context(win_type="tsumo"), SANMA)
+    score = score_hand_shape(hand, context(win_type="tsumo", rinshan=True), SANMA)
+    assert "嶺上開花" in [y.name for y in score.yaku]
+    assert score.han == baseline.han + 1
+
+    not_extracted = hand.model_copy(update={"extracted_tiles": []})
+    score = score_hand_shape(not_extracted, context(win_type="tsumo", rinshan=True), SANMA)
+    assert "嶺上開花" not in [y.name for y in score.yaku]
+
+
 def test_ura_requires_riichi_and_extraction_does_not_open_hand():
     hand = HandInput(closed_tiles=HAND, win_tile="2s", extracted_tiles=["N"])
     dora, _ = evaluate_dora(hand, context(ura_dora_indicators=["W"]), SANMA)

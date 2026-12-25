@@ -24,7 +24,10 @@ def evaluate_context_yaku(hand: HandInput, context: ContextInput) -> YakuEvaluat
         items.append(YakuItem(name="海底摸月", han=1))
     if context.houtei:
         items.append(YakuItem(name="河底撈魚", han=1))
-    if context.rinshan and any(meld.type in {"kan", "ankan", "kakan"} for meld in hand.melds):
+    # Extracting a north (three-player only) also draws its replacement from the dead wall.
+    if context.rinshan and (
+        hand.extracted_tiles or any(meld.type in {"kan", "ankan", "kakan"} for meld in hand.melds)
+    ):
         items.append(YakuItem(name="嶺上開花", han=1))
     if context.chankan:
         items.append(YakuItem(name="槍槓", han=1))
