@@ -12,7 +12,6 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
@@ -81,7 +80,7 @@ from app.schemas import (
     TenpaiAnalysisResponse,
 )
 from app.validators import validate_score_request, validate_tile
-from app.web_app import mount_web_app
+from app.web_app import StaticAssets, mount_web_app
 
 try:  # pragma: no cover
     from pillow_heif import register_heif_opener
@@ -103,7 +102,7 @@ app.add_middleware(
 repo = InMemoryRepository(ttl_hours=settings.image_ttl_hours)
 recognition_jobs = RecognitionJobManager(repo=repo, model_name=settings.openai_model)
 STATIC_DIR = Path(__file__).resolve().parent / "static"
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.mount("/static", StaticAssets(directory=STATIC_DIR), name="static")
 mount_web_app(app, Path(__file__).resolve().parent.parent / "web")
 gcs_feedback_store = GCSFeedbackStore()
 history_store = HistoryStore()
@@ -1164,7 +1163,7 @@ def update_training_data_label(
 
 @app.get("/training-data")
 def training_data_viewer() -> FileResponse:
-    return FileResponse(STATIC_DIR / "training_data.html")
+    return FileResponse(STATIC_DIR / "training_data.html", headers={"Cache-Control": "no-cache"})
 
 
 # --- Privacy: self-service deletion ---
