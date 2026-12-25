@@ -144,6 +144,9 @@ class RuleSet {
   final bool kazoeYakumanAri;
   final int renpuFu;
 
+  /// Points per 本場 on a three-player ron (200 or 300).
+  final int sanmaRonHonba;
+
   const RuleSet({
     this.variant = "yonma",
     this.akaAri = true,
@@ -151,6 +154,7 @@ class RuleSet {
     this.doubleYakumanAri = true,
     this.kazoeYakumanAri = true,
     this.renpuFu = 4,
+    this.sanmaRonHonba = 200,
   });
 
   Map<String, dynamic> toJson() => {
@@ -160,6 +164,7 @@ class RuleSet {
     'double_yakuman_ari': doubleYakumanAri,
     'kazoe_yakuman_ari': kazoeYakumanAri,
     'renpu_fu': renpuFu,
+    'sanma_ron_honba': sanmaRonHonba,
   };
 
   factory RuleSet.fromJson(Map<String, dynamic> json) => RuleSet(
@@ -169,6 +174,7 @@ class RuleSet {
     doubleYakumanAri: json['double_yakuman_ari'] as bool? ?? true,
     kazoeYakumanAri: json['kazoe_yakuman_ari'] as bool? ?? true,
     renpuFu: json['renpu_fu'] as int? ?? 4,
+    sanmaRonHonba: json['sanma_ron_honba'] as int? ?? 200,
   );
 
   RuleSet copyWith({
@@ -178,6 +184,7 @@ class RuleSet {
     bool? doubleYakumanAri,
     bool? kazoeYakumanAri,
     int? renpuFu,
+    int? sanmaRonHonba,
   }) => RuleSet(
     variant: variant ?? this.variant,
     akaAri: akaAri ?? this.akaAri,
@@ -185,6 +192,7 @@ class RuleSet {
     doubleYakumanAri: doubleYakumanAri ?? this.doubleYakumanAri,
     kazoeYakumanAri: kazoeYakumanAri ?? this.kazoeYakumanAri,
     renpuFu: renpuFu ?? this.renpuFu,
+    sanmaRonHonba: sanmaRonHonba ?? this.sanmaRonHonba,
   );
 }
 

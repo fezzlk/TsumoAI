@@ -30,6 +30,20 @@ def test_standard_payments(case):
     assert payments.total_received == case["with_honba"] + 1000
 
 
+@pytest.mark.parametrize("variant, win_type, ron_honba, bonus", [
+    ("sanma", "ron", 200, 400),
+    ("sanma", "ron", 300, 600),
+    ("sanma", "tsumo", 300, 400),
+    ("yonma", "ron", 200, 600),
+])
+def test_ron_honba_setting_only_changes_three_player_ron(variant, win_type, ron_honba, bonus):
+    hand = HandInput(closed_tiles=HAND, win_tile="2s")
+    rules = RuleSet(variant=variant, sanma_ron_honba=ron_honba)
+    payments = score_hand_shape(hand, context(win_type=win_type, honba=2), rules).payments
+    assert payments.honba_bonus == bonus
+    assert payments.total_received == payments.hand_points_received + bonus
+
+
 def test_tile_supply_and_dora_cycles():
     supply = ResolvedRules("sanma").tile_supply
     assert sum(supply) == 108
@@ -77,6 +91,18 @@ def test_nuki_dora_alone_is_not_a_ron_yaku():
     hand = HandInput(closed_tiles=["1p", "2p", "3p", "4p", "5p", "6p", "7s", "8s", "9s", "1s", "2s", "3s", "2s", "2s"], win_tile="2s", extracted_tiles=["N"])
     with pytest.raises(ValueError, match="No yaku"):
         score_hand_shape(hand, context(), SANMA)
+
+
+def test_rinshan_counts_after_extracting_north():
+    hand = HandInput(closed_tiles=HAND, win_tile="2s", extracted_tiles=["N"])
+    baseline = score_hand_shape(hand, context(win_type="tsumo"), SANMA)
+    score = score_hand_shape(hand, context(win_type="tsumo", rinshan=True), SANMA)
+    assert "嶺上開花" in [y.name for y in score.yaku]
+    assert score.han == baseline.han + 1
+
+    not_extracted = hand.model_copy(update={"extracted_tiles": []})
+    score = score_hand_shape(not_extracted, context(win_type="tsumo", rinshan=True), SANMA)
+    assert "嶺上開花" not in [y.name for y in score.yaku]
 
 
 def test_ura_requires_riichi_and_extraction_does_not_open_hand():

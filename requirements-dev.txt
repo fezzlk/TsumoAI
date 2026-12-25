@@ -1,0 +1,4 @@
+# Tests and CI only; the production image installs requirements.txt.
+-r requirements.txt
+# Independent scoring engine (MIT) used by tests/test_scoring_crosscheck.py.
+mahjong==2.3.0

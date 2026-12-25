@@ -832,3 +832,59 @@ def test_score_hand_shape_tsumo_fu_includes_tsumo_and_rounds_up():
     breakdown = {item.name: item.fu for item in result.fu_breakdown}
     assert breakdown["ツモ"] == 2
     assert breakdown["切り上げ"] == 8
+
+
+@pytest.mark.parametrize("riichi, han, points", [(False, 2, 3200), (True, 3, 6400)])
+def test_score_hand_shape_keeps_triplet_concealed_when_sequence_takes_ron_tile(riichi, han, points):
+    """34m + 555m won on 5m: 345m takes the ron tile, so 555m still counts for sanankou."""
+    hand = HandInput(
+        closed_tiles=["3m", "4m", "5m", "5m", "5m", "5m", "7p", "7p", "7p", "9s", "9s", "9s", "2s", "2s"],
+        melds=[],
+        win_tile="5m",
+    )
+    context = base_context(riichi=riichi, aka_dora_count=0, dora_indicators=[])
+    result = score_hand_shape(hand, context, RuleSet())
+    assert "三暗刻" in {item.name for item in result.yaku}
+    assert (result.han, result.fu, result.points.ron) == (han, 50, points)
+
+
+def test_score_hand_shape_does_not_wait_on_declared_sequence():
+    """67m won on 5m next to a called 456m is a two-sided wait, not a closed 46m wait."""
+    hand = HandInput(
+        closed_tiles=["5m", "6m", "7m", "P", "P", "P", "2s", "3s", "4s", "F", "F"],
+        melds=[{"type": "chi", "tiles": ["4m", "5m", "6m"], "open": True}],
+        win_tile="5m",
+    )
+    context = base_context(riichi=False, aka_dora_count=0, dora_indicators=[])
+    result = score_hand_shape(hand, context, RuleSet())
+    assert "待ち" not in {item.name for item in result.fu_breakdown}
+    assert (result.han, result.fu, result.points.ron) == (1, 30, 1000)
+
+
+def test_score_hand_shape_opens_ron_triplet_despite_declared_sequence():
+    """77p won on 7p next to a called 789p: 777p was completed by the ron, so it scores as open."""
+    hand = HandInput(
+        closed_tiles=["1p", "1p", "7p", "7p", "7p"],
+        melds=[
+            {"type": "ankan", "tiles": ["9s"] * 4, "open": False},
+            {"type": "ankan", "tiles": ["7s"] * 4, "open": False},
+            {"type": "chi", "tiles": ["7p", "8p", "9p"], "open": True},
+        ],
+        win_tile="7p",
+    )
+    context = base_context(round_wind="N", riichi=False, chankan=True, aka_dora_count=0, dora_indicators=[])
+    result = score_hand_shape(hand, context, RuleSet())
+    assert (result.han, result.fu, result.points.ron) == (1, 70, 2300)
+
+
+def test_score_hand_shape_names_the_reading_with_more_han_when_payments_tie():
+    """111222333m won on 3m pays a haneman as triplets or sequences; sequences add iipeikou."""
+    hand = HandInput(
+        closed_tiles=["1m", "1m", "1m", "2m", "2m", "2m", "3m", "3m", "3m", "5m", "6m", "7m", "7m", "7m"],
+        melds=[],
+        win_tile="3m",
+    )
+    context = base_context(riichi=False, aka_dora_count=0, dora_indicators=[])
+    result = score_hand_shape(hand, context, RuleSet())
+    assert {item.name for item in result.yaku} == {"清一色", "一盃口"}
+    assert (result.han, result.fu, result.points.ron) == (7, 40, 12000)
