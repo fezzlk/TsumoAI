@@ -27,6 +27,7 @@ def calculate_fu(
     entries: list[dict] = [
         {"kind": kind, "tile": tile, "open": False} for kind, tile in melds[declared_meld_count:]
     ]
+    concealed_count = len(entries)
     for declared in hand.melds:
         tiles = [normalize_tile(tile) for tile in declared.tiles]
         kind = "chi" if declared.type == "chi" else "pon" if declared.type == "pon" else "kan"
@@ -37,7 +38,8 @@ def calculate_fu(
     targets: list[tuple[str, int]] = []
     if normalize_tile(pair) == win:
         targets.append(("pair", -1))
-    for index, meld in enumerate(entries):
+    # Declared melds were complete before the win, so they cannot hold the winning tile.
+    for index, meld in enumerate(entries[:concealed_count]):
         if win in _meld_tiles(meld["kind"], meld["tile"]):
             targets.append(("meld", index))
     if not targets:
