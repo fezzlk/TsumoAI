@@ -224,7 +224,11 @@ for (const [status, expected] of [[401, /再度ログイン/], [403, /管理者�
     const h = createHarness();
     await h.signIn();
     h.setResponse(status);
-    await assert.rejects(h.context.TsumoAuth.fetch('/api/v1/score/feedback'), expected);
+    await assert.rejects(h.context.TsumoAuth.fetch('/api/v1/score/feedback'), (error) => {
+      assert.match(error.message, expected);
+      assert.equal(error.status, status, 'callers can tell re-login from missing permission');
+      return true;
+    });
     assert.equal(h.calls.length, 1);
   });
 }

@@ -337,7 +337,8 @@ main { width: min(1440px, calc(100% - 48px)); margin: 0 auto; padding: 20px 0 56
   .history-table td { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; padding: 3px 0; border: 0; }
   .history-table td::before { content: attr(data-label); color: var(--muted); font-size: 12px; }
 
-  .list-toolbar { display: grid; grid-template-columns: 1fr 1fr; }
+  .list-toolbar { display: grid; grid-template-columns: 2fr 3fr; gap: 6px 12px; padding: 8px 0; }
+  .list-toolbar .field { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
   .list-toolbar select { width: 100%; min-width: 0; }
   .list-count { grid-column: 1 / -1; margin: 0; }
   /* 1列のまま、画像と操作を横に並べて縦の長さを抑える */
@@ -351,7 +352,12 @@ main { width: min(1440px, calc(100% - 48px)); margin: 0 auto; padding: 20px 0 56
   .tile-meta dt { width: 44px; }
 }
 
-/* 横向きのスマホでは、固定部分が一覧を隠さないようにする */
-@media (max-height: 480px) {
+@media (max-width: 359px) {
+  .tile-card { grid-template-columns: 68px minmax(0, 1fr); }
+  .tile-image, .tile-image img { height: 92px; }
+}
+
+/* 横向きや小さいスマホでは、固定部分が一覧を隠さないようにする */
+@media (max-height: 600px) {
   .topbar, .list-toolbar { position: static; }
 }
