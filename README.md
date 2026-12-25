@@ -42,10 +42,10 @@ API docs:
 設計資料:
 
 - [製品・UI・システム全体設計](docs/tsumoai-product-ui-system-design.md)
-- [モバイルナビゲーション仕様](docs/tsumoai-mobile-navigation-spec.md)
-- [モバイルナビゲーション（draw.io）](docs/tsumoai-mobile-navigation.drawio)
-- [画面レイアウト仕様](docs/tsumoai-screen-layout-spec.md)
-- [画面レイアウト（draw.io）](docs/tsumoai-screen-layout.drawio)
+- [画面遷移の仕様](docs/tsumoai-mobile-navigation-spec.md)
+- [画面遷移図（draw.io）](docs/tsumoai-mobile-navigation.drawio)
+- [画面設計書（画面の画像つき）](docs/tsumoai-screen-layout-spec.md)
+- [旧設計のワイヤーフレーム（draw.io）](docs/tsumoai-screen-layout.drawio)
 
 Health check:
 
