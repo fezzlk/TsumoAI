@@ -14,6 +14,11 @@
   let resolveReady;
   const ready = new Promise((resolve) => { resolveReady = resolve; });
 
+  // status は画面側が「再ログインが必要(401)」と「権限不足(403)」を区別するために使う。
+  function authError(message, statusCode) {
+    return Object.assign(new Error(message), { status: statusCode });
+  }
+
   function publish() {
     initialized = true;
     login.hidden = !!user;
@@ -46,7 +51,7 @@
     async fetch(url, options = {}, { admin = false } = {}) {
       await ready;
       const currentUser = auth?.currentUser;
-      if (!currentUser) throw new Error("Googleでログインしてから操作してください。");
+      if (!currentUser) throw authError("Googleでログインしてから操作してください。", 401);
       const requestGeneration = sessionGeneration;
       const checkSession = () => {
         if (auth.currentUser !== currentUser || sessionGeneration !== requestGeneration) {
@@ -61,17 +66,17 @@
       }
       checkSession();
       if (admin && token.claims.admin !== true) {
-        throw new Error("データセットの一覧・ダウンロードには管理者権限が必要です。");
+        throw authError("データセットの一覧・ダウンロードには管理者権限が必要です。", 403);
       }
       const headers = new Headers(options.headers || {});
       headers.set("Authorization", `Bearer ${token.token}`);
       const response = await fetch(url, { ...options, headers });
       checkSession();
       if (response.status === 401) {
-        throw new Error("認証の有効期限が切れています。再度ログインしてください。");
+        throw authError("認証の有効期限が切れています。再度ログインしてください。", 401);
       }
       if (response.status === 403) {
-        throw new Error("この操作には管理者権限が必要です。");
+        throw authError("この操作には管理者権限が必要です。", 403);
       }
       return response;
     },

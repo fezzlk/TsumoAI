@@ -19,121 +19,141 @@
     <div class="error" id="webAuthStatus" role="alert"></div>
   </div>
 
+  <!-- 管理者と確認できるまで hidden のまま。値はすべて training_data.js が API の応答から入れる。 -->
   <div id="appContent" class="app-shell" hidden>
-    <header class="topbar">
-      <div>
-        <p class="eyebrow">DEVELOPER CONSOLE</p>
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
         <h1>TsumoAI 管理</h1>
-      </div>
-      <div class="topbar-meta">
-        <div id="modelInfo" class="model-info">現在のモデルを確認中…</div>
-        <div class="update-info">最終更新 <span id="lastUpdated">—</span></div>
         <div class="user-bar">
           <span id="userInfo"></span>
-          <button class="button button-secondary" onclick="TsumoAuth.signOut()">ログアウト</button>
+          <button class="button button-secondary button-small" type="button" data-action="sign-out">ログアウト</button>
         </div>
+        <div class="status-strip">
+          <div class="status-item"><span class="status-label">現在のモデル</span><span id="headerModel"></span></div>
+          <div class="status-item"><span class="status-label">再学習</span><span id="headerTraining"></span></div>
+          <div class="status-item"><span class="status-label">データ取得</span><span id="headerUpdated"></span></div>
+          <div class="status-item" id="headerErrors" role="status"></div>
+        </div>
+        <button class="button button-secondary button-small refresh-all" type="button" data-action="refresh-all" id="refreshAllBtn">全体を更新</button>
       </div>
     </header>
 
     <main>
-      <div id="pageAlert" class="page-alert" role="alert" hidden></div>
+      <section class="attention" id="attention" aria-labelledby="attentionTitle" hidden>
+        <h2 id="attentionTitle">要対応</h2>
+        <ul id="attentionList"></ul>
+      </section>
 
-      <section class="section" aria-labelledby="summaryTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">OVERVIEW</p>
-            <h2 id="summaryTitle">要対応とデータ概要</h2>
-          </div>
-          <button class="button button-secondary" onclick="refreshDashboard()">全体を更新</button>
-        </div>
-        <div class="stats" id="stats" aria-live="polite">
-          <div class="skeleton-card">データを読み込んでいます…</div>
-        </div>
-        <section class="ranking-board" aria-labelledby="rankingTitle">
-          <div class="subsection-heading">
-            <h3 id="rankingTitle">画像枚数が少ない牌</h3>
-            <span>不足している牌から優先して収集</span>
-          </div>
-          <div class="ranking-list" id="rankingList"></div>
-        </section>
+      <section class="section" aria-labelledby="kpiTitle">
+        <h2 id="kpiTitle">概要</h2>
+        <div class="kpis" id="kpis"></div>
       </section>
 
       <section class="section" aria-labelledby="operationTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">MODEL OPERATIONS</p>
-            <h2 id="operationTitle">モデル運用</h2>
-          </div>
-          <button class="button button-warning" onclick="triggerRetrain()" id="retrainBtn">モデル再学習</button>
+        <h2 id="operationTitle">モデル運用</h2>
+        <div class="operations">
+          <article class="panel" aria-labelledby="servingTitle">
+            <h3 id="servingTitle">現在の配信モデル</h3>
+            <div id="servingModel"></div>
+          </article>
+          <article class="panel" aria-labelledby="retrainTitle">
+            <h3 id="retrainTitle">再学習</h3>
+            <div id="retrainStatus" role="status"></div>
+            <button class="button button-warning" type="button" data-action="retrain" id="retrainBtn">モデル再学習</button>
+          </article>
+          <article class="panel" aria-labelledby="publishTitle">
+            <h3 id="publishTitle">候補モデルの公開</h3>
+            <p class="note" id="publishReason">この画面にはまだ候補モデルの一覧と評価を表示していないため、公開する version を確かめられません。一覧を接続するまで公開操作は使えません。</p>
+            <button class="button button-secondary" type="button" disabled aria-describedby="publishReason">候補を公開</button>
+          </article>
         </div>
-        <p class="section-note">再学習はCloud Buildを実行します。開始前に対象と費用の確認を表示します。</p>
-        <section class="history-panel" aria-labelledby="historyTitle">
-          <div class="subsection-heading">
+        <article class="panel" aria-labelledby="historyTitle">
+          <div class="panel-heading">
             <h3 id="historyTitle">再学習履歴</h3>
-            <button class="button button-secondary button-small" onclick="loadRetrainingHistory()" id="historyRefreshBtn">更新</button>
+            <button class="button button-secondary button-small" type="button" data-action="reload" data-region="history" id="historyRefreshBtn">履歴を更新</button>
           </div>
-          <div id="trainingHistory" class="history-empty">履歴を読み込んでいます…</div>
-        </section>
+          <div id="trainingHistory"></div>
+        </article>
       </section>
 
-      <section class="section" aria-labelledby="analyticsTitle">
+      <section class="section" aria-labelledby="qualityTitle">
         <div class="section-heading">
-          <div>
-            <p class="eyebrow">QUALITY</p>
-            <h2 id="analyticsTitle">精度とデータ分布</h2>
-          </div>
+          <h2 id="qualityTitle">精度・データ分布</h2>
+          <label class="field">推移の期間
+            <select id="periodSelect">
+              <option value="">全期間</option>
+              <option value="90">直近90日</option>
+              <option value="30">直近30日</option>
+            </select>
+          </label>
         </div>
-        <div class="charts">
-          <article class="chart-card">
-            <h3>累積件数の推移</h3>
-            <div id="timelineChart" class="chart-empty">読み込み中…</div>
+        <div class="quality">
+          <article class="panel" aria-labelledby="accuracyTitle">
+            <h3 id="accuracyTitle">認識精度の推移</h3>
+            <p class="note">固定評価セットで記録した評価結果です。評価方法が違う結果は線でつなぎません。</p>
+            <div id="accuracyCharts"></div>
           </article>
-          <article class="chart-card">
-            <h3>牌種ごとの分布</h3>
-            <div id="distributionChart" class="chart-empty">読み込み中…</div>
+          <article class="panel" aria-labelledby="timelineTitle">
+            <h3 id="timelineTitle">学習データの累積枚数</h3>
+            <p class="note">登録日が記録されている画像だけを数えます。</p>
+            <div id="timelineChart"></div>
           </article>
-          <article class="chart-card">
-            <h3>認識精度の推移</h3>
-            <div id="accuracyChart" class="chart-empty">読み込み中…</div>
-            <div class="chart-legend">
-              <span><i class="swatch primary"></i>牌単位正解率</span>
-              <span><i class="swatch secondary"></i>14枚完全一致率</span>
-            </div>
+          <article class="panel" aria-labelledby="shortageTitle">
+            <h3 id="shortageTitle">データ不足ランキング</h3>
+            <div id="shortageRanking"></div>
+          </article>
+          <article class="panel" aria-labelledby="distributionTitle">
+            <h3 id="distributionTitle">牌種ごとのデータ件数</h3>
+            <div id="distribution"></div>
+          </article>
+          <article class="panel panel-wide" aria-labelledby="correctionTitle">
+            <h3 id="correctionTitle">訂正実績による精度</h3>
+            <p class="note">認識結果が残っている学習データで、認識した牌と現在のラベルが一致した割合です。固定評価セットの精度とは別の値です。</p>
+            <div id="correctionAccuracy"></div>
           </article>
         </div>
-        <section class="accuracy-panel" aria-labelledby="accuracyTitle">
-          <h3 id="accuracyTitle">モバイル認識精度（訂正実績）</h3>
-          <div id="accuracyContent" class="accuracy-empty">読み込み中…</div>
-        </section>
       </section>
 
-      <section class="section dataset-section" aria-labelledby="datasetTitle">
-        <div class="section-heading dataset-heading">
-          <div>
-            <p class="eyebrow">TRAINING DATA</p>
-            <h2 id="datasetTitle">学習データ</h2>
-          </div>
-          <div class="filters" aria-label="学習データの絞り込み">
-            <label>牌
-              <select id="filterTile"><option value="">すべて</option></select>
-            </label>
-            <label>取得元
-              <select id="filterSource">
-                <option value="">すべて</option>
-                <option value="user">ユーザー撮影</option>
-                <option value="camerash">Camerash</option>
-                <option value="kaggle">Kaggle</option>
-              </select>
-            </label>
-            <button class="button button-primary" onclick="loadData(true)">更新</button>
-          </div>
+      <section class="section" aria-labelledby="datasetTitle">
+        <h2 id="datasetTitle">学習データ</h2>
+        <div class="list-toolbar" role="group" aria-label="学習データの絞り込み">
+          <label class="field">牌
+            <select id="filterTile"><option value="">すべて</option></select>
+          </label>
+          <label class="field">取得元
+            <select id="filterSource">
+              <option value="">すべて</option>
+              <option value="user">ユーザー撮影</option>
+              <option value="camerash">Camerash</option>
+              <option value="kaggle">Kaggle</option>
+            </select>
+          </label>
+          <p class="list-count" id="listCount" role="status"></p>
         </div>
-        <p class="section-note">正解ラベルは各画像の選択欄から変更できます。保存結果はその場に表示します。</p>
-        <div class="grid" id="grid"><div class="empty">データを読み込んでいます…</div></div>
-        <div class="tile-stats" id="tileStats"></div>
+        <div id="listNotice"></div>
+        <div class="grid" id="grid"></div>
+        <div class="list-more"><button class="button button-secondary" type="button" data-action="load-more" id="loadMoreBtn" hidden>さらに読み込む</button><p class="text-error" id="moreError" role="status"></p></div>
       </section>
     </main>
   </div>
+
+  <template id="cardTemplate">
+    <article class="tile-card" tabindex="-1">
+      <div class="tile-image"><img alt="" hidden><span class="image-status">画像を読み込み中…</span></div>
+      <button class="delete-btn" type="button" data-action="delete-entry">削除</button>
+      <dl class="tile-meta">
+        <div><dt>ラベル</dt><dd class="current-label"></dd></div>
+        <div><dt>取得元</dt><dd class="source"></dd></div>
+        <div><dt>登録日</dt><dd class="created"></dd></div>
+      </dl>
+      <select class="label-select"></select>
+      <div class="draft-actions" hidden>
+        <button class="button button-primary button-small" type="button" data-action="save-entry">保存</button>
+        <button class="button button-secondary button-small" type="button" data-action="cancel-entry">取消</button>
+      </div>
+      <p class="card-status" role="status"></p>
+    </article>
+  </template>
 
   <script src="/static/web_auth.js"></script>
   <script src="/static/training_data.js"></script>
