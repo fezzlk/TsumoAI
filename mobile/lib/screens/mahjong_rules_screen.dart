@@ -96,6 +96,13 @@ class _MahjongRulesScreenState extends State<MahjongRulesScreen> {
                         const [(4, '4符'), (2, '2符')],
                         (value) => _updateRules(rules.copyWith(renpuFu: value)),
                       ),
+                      _choiceRow<int>(
+                        '3人麻雀のロンの1本場',
+                        rules.sanmaRonHonba,
+                        const [(200, '200点'), (300, '300点')],
+                        (value) =>
+                            _updateRules(rules.copyWith(sanmaRonHonba: value)),
+                      ),
                     ],
                   ),
                   const SectionLabel('対局・精算'),

@@ -35,6 +35,7 @@ def test_mahjong_rule_settings_are_scoped_to_authenticated_account(monkeypatch):
             "double_yakuman_ari": True,
             "kazoe_yakuman_ari": False,
             "renpu_fu": 2,
+            "sanma_ron_honba": 300,
         },
         "tobi_end": True,
         "chips_enabled": True,
@@ -47,6 +48,7 @@ def test_mahjong_rule_settings_are_scoped_to_authenticated_account(monkeypatch):
         saved = client.put("/api/v1/settings/mahjong-rules", json=payload)
         assert saved.status_code == 200
         assert saved.json()["rules"]["kuitan_ari"] is False
+        assert saved.json()["rules"]["sanma_ron_honba"] == 300
         assert saved.json()["chips_enabled"] is True
 
         loaded = client.get("/api/v1/settings/mahjong-rules")

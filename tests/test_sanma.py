@@ -30,6 +30,20 @@ def test_standard_payments(case):
     assert payments.total_received == case["with_honba"] + 1000
 
 
+@pytest.mark.parametrize("variant, win_type, ron_honba, bonus", [
+    ("sanma", "ron", 200, 400),
+    ("sanma", "ron", 300, 600),
+    ("sanma", "tsumo", 300, 400),
+    ("yonma", "ron", 200, 600),
+])
+def test_ron_honba_setting_only_changes_three_player_ron(variant, win_type, ron_honba, bonus):
+    hand = HandInput(closed_tiles=HAND, win_tile="2s")
+    rules = RuleSet(variant=variant, sanma_ron_honba=ron_honba)
+    payments = score_hand_shape(hand, context(win_type=win_type, honba=2), rules).payments
+    assert payments.honba_bonus == bonus
+    assert payments.total_received == payments.hand_points_received + bonus
+
+
 def test_tile_supply_and_dora_cycles():
     supply = ResolvedRules("sanma").tile_supply
     assert sum(supply) == 108

@@ -149,6 +149,9 @@ class RuleSet(BaseModel):
         description="When false, ordinary hands with 13+ han are capped at sanbaiman (base 6000); natural yakuman are unaffected.",
     )
     renpu_fu: Literal[2, 4] = 4
+    sanma_ron_honba: Literal[200, 300] = Field(
+        default=200, description="Points per honba on a three-player ron; other wins are unaffected.",
+    )
 
 
 class MahjongRuleSettings(BaseModel):
