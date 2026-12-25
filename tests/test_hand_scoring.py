@@ -875,3 +875,16 @@ def test_score_hand_shape_opens_ron_triplet_despite_declared_sequence():
     context = base_context(round_wind="N", riichi=False, chankan=True, aka_dora_count=0, dora_indicators=[])
     result = score_hand_shape(hand, context, RuleSet())
     assert (result.han, result.fu, result.points.ron) == (1, 70, 2300)
+
+
+def test_score_hand_shape_names_the_reading_with_more_han_when_payments_tie():
+    """111222333m won on 3m pays a haneman as triplets or sequences; sequences add iipeikou."""
+    hand = HandInput(
+        closed_tiles=["1m", "1m", "1m", "2m", "2m", "2m", "3m", "3m", "3m", "5m", "6m", "7m", "7m", "7m"],
+        melds=[],
+        win_tile="3m",
+    )
+    context = base_context(riichi=False, aka_dora_count=0, dora_indicators=[])
+    result = score_hand_shape(hand, context, RuleSet())
+    assert {item.name for item in result.yaku} == {"清一色", "一盃口"}
+    assert (result.han, result.fu, result.points.ron) == (7, 40, 12000)

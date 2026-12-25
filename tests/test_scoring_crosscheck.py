@@ -1,8 +1,7 @@
 """Cross-check our scoring against the independent `mahjong` package (MIT, test-only).
 
-Random winning hands are scored by both engines and must agree on the payments and
-yakuman, and below mangan also on han, fu and yaku. From mangan up, several readings of
-one hand can pay the same, and the engines may name different ones.
+Random winning hands are scored by both engines and must agree on the payments, han, fu
+and yaku.
 
 The seed is fixed, so a failure is reproducible. To search wider:
 
@@ -302,20 +301,9 @@ def score_reference(case: Case) -> dict:
     return scored
 
 
-def _is_limit_hand(score: dict) -> bool:
-    return score["han"] >= 5 or score["fu"] * 2 ** (score["han"] + 2) >= 2000
-
-
-def differences(ours: dict, reference: dict) -> list[str]:
-    keys = ours.keys() | reference.keys()
-    if "han" in ours and "han" in reference and _is_limit_hand(ours) and _is_limit_hand(reference):
-        keys -= {"han", "fu", "yaku"}
-    return sorted(key for key in keys if ours.get(key) != reference.get(key))
-
-
 def test_random_hands_match_reference_engine():
     rng = random.Random(SEED)
     for _ in range(HANDS):
         case = random_case(rng)
         ours, reference = score_ours(case), score_reference(case)
-        assert not differences(ours, reference), f"{case}\n ours: {ours}\n reference: {reference}"
+        assert ours == reference, f"{case}\n ours: {ours}\n reference: {reference}"
