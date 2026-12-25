@@ -88,24 +88,28 @@
           </label>
         </div>
         <div class="quality">
+          <div class="quality-column">
           <article class="panel" aria-labelledby="accuracyTitle">
             <h3 id="accuracyTitle">認識精度の推移</h3>
             <p class="note">固定評価セットで記録した評価結果です。評価方法が違う結果は線でつなぎません。</p>
             <div id="accuracyCharts"></div>
           </article>
+          <article class="panel" aria-labelledby="shortageTitle">
+            <h3 id="shortageTitle">データ不足ランキング</h3>
+            <div id="shortageRanking"></div>
+          </article>
+          </div>
+          <div class="quality-column">
           <article class="panel" aria-labelledby="timelineTitle">
             <h3 id="timelineTitle">学習データの累積枚数</h3>
             <p class="note">登録日が記録されている画像だけを数えます。</p>
             <div id="timelineChart"></div>
           </article>
-          <article class="panel" aria-labelledby="shortageTitle">
-            <h3 id="shortageTitle">データ不足ランキング</h3>
-            <div id="shortageRanking"></div>
-          </article>
           <article class="panel" aria-labelledby="distributionTitle">
             <h3 id="distributionTitle">牌種ごとのデータ件数</h3>
             <div id="distribution"></div>
           </article>
+          </div>
           <article class="panel panel-wide" aria-labelledby="correctionTitle">
             <h3 id="correctionTitle">訂正実績による精度</h3>
             <p class="note">認識結果が残っている学習データで、認識した牌と現在のラベルが一致した割合です。固定評価セットの精度とは別の値です。</p>

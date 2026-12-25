@@ -386,7 +386,7 @@ function niceMax(value) {
   return [1, 2, 4, 5, 10].map(step => step * unit).find(step => step >= value);
 }
 
-// spec: {key, dates, series: [{name, className, values}], yMax, format}
+// spec: {key, dates, series: [{name, className, values}], yMax, format, axisFormat?, extra?}
 function lineChart(spec, width) {
   charts.set(spec.key, spec);
   const height = 180, left = 48, right = 56, top = 12, bottom = 26;
@@ -399,7 +399,7 @@ function lineChart(spec, width) {
   const grid = [0, 0.5, 1].map(ratio => {
     const value = spec.yMax * ratio;
     return `<line class="${ratio ? 'gridline' : 'axis'}" x1="${left}" x2="${left + innerWidth}" y1="${y(value)}" y2="${y(value)}"/>
-      <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">${escapeHtml(spec.format(value))}</text>`;
+      <text x="${left - 8}" y="${y(value) + 4}" text-anchor="end">${escapeHtml((spec.axisFormat || spec.format)(value))}</text>`;
   }).join('');
   const ends = [];
   const lines = spec.series.map(series => {
@@ -483,7 +483,7 @@ function renderAccuracyCharts() {
           {name: '手牌完全一致率', className: 'series-2', values: items.map(item => item.exact_match_rate)},
         ],
         extra: {name: '評価件数', values: items.map(item => item.n ?? '記録なし')},
-        yMax: 1, format: value => `${(value * 100).toFixed(value === 0 || value === 1 ? 0 : 1)}%`,
+        yMax: 1, format: formatRate, axisFormat: value => `${Math.round(value * 100)}%`,
       }, chartWidth('accuracyCharts'))}`;
     }).join('');
   }));
