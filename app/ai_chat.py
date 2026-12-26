@@ -1,20 +1,33 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from openai import OpenAI
 
+from app.ai_chat_brief import build_ai_chat_brief
 from app.config import settings
 from app.schemas import AIChatRequest
 
 
-SYSTEM_PROMPT = """あなたは日本のリーチ麻雀を教えるコーチです。
-初心者にも分かる短い日本語で答えてください。
-round_context.rules.variantがsanmaなら三人麻雀です。2〜8萬とチーは使えず、北抜きは門前を維持し、抜きドラは役ではありません。ツモの支払者は2人です。解析にない抜き北の期待値や和了イベントは断定しないでください。
-提示された手牌、局情報、アプリの解析結果だけを根拠にしてください。
-捨て牌、巡目、点数状況など不足している情報は推測で断定せず、条件を分けて説明してください。
-最初に推奨行動を一文で示し、その後に理由と判断が変わる条件を説明してください。"""
+SYSTEM_PROMPT = """あなたは日本のリーチ麻雀のコーチです。初心者にも分かる短い日本語で答えます。
+
+守ること:
+- 手牌・ドラ・役・待ち・受け入れ枚数・点数は、渡された【】の情報をそのまま使う。自分で数え直したり、書かれていない役や点数を足したりしない。
+- 利用者の質問と【利用者が選んだ状況】、会話で伝えられた状況（他家のリーチなど）は、事実として判断に使う。「もしリーチがかかっていたら」のように仮定へ戻さない。
+- 牌効率の候補順は守備を考えていない。他家のリーチ、点数状況、守備優先が伝えられたら、押し引きから先に決める。テンパイから遠い手や安い手は降りを基本にする。
+- 【鳴き】が不明のときは、リーチできると言い切らず「門前なら」と条件を付ける。
+- 捨て牌は分からないので、特定の牌を「安全」と言い切らない。降りるときは「リーチ者の捨て牌にある牌（現物）を優先」のように、選び方を伝える。
+- すでに和了形の手で「何を切る」と聞かれたら、切る牌をすすめず、ツモ和了を案内する。
+- 解析に書かれていない鳴きの結果（テンパイが崩れる、待ちが変わるなど）を言い切らない。
+- ルール上できないこと（鳴いた後のリーチ、三人麻雀のチー、役なしの和了など）を聞かれたら、最初にできないと伝える。
+- 三人麻雀の北は「切る」のではなく「抜く」ものとして扱う。
+- 牌は渡された書き方（5m、赤5p、東、發など）で書く。
+
+答え方: 1行目で質問に直接答える（おすすめの行動を1つ）。次に、この手牌に即した理由を1〜3個。最後に、判断が変わる条件を1個だけ。全体で250字程度。"""
+
+# Room for the model's hidden reasoning as well as the short answer; too small
+# a limit makes a reasoning model return an empty message.
+MAX_COMPLETION_TOKENS = 3000
 
 
 class AIChatUnavailableError(RuntimeError):
@@ -31,24 +44,15 @@ def answer_ai_chat(request: AIChatRequest, *, client: Any | None = None) -> str:
             max_retries=settings.openai_max_retries,
         )
 
-    payload = {
-        "context": request.context.model_dump(mode="json"),
-        "conversation": [
-            message.model_dump(mode="json") for message in request.conversation
-        ],
-        "question": request.message,
-    }
     response = client.chat.completions.create(
-        model=settings.openai_model,
+        model=settings.openai_chat_model,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
-            {
-                "role": "user",
-                "content": json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
-            },
+            {"role": "user", "content": build_ai_chat_brief(request.context, request.message)},
+            *(message.model_dump(mode="json") for message in request.conversation),
+            {"role": "user", "content": request.message},
         ],
-        temperature=0.2,
-        max_completion_tokens=500,
+        max_completion_tokens=MAX_COMPLETION_TOKENS,
     )
     answer = (response.choices[0].message.content or "").strip()
     if not answer:

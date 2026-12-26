@@ -90,6 +90,18 @@ def test_ai_chat_returns_coaching_answer(monkeypatch):
     assert response.json()["usage"]["remaining"] == 2
 
 
+def test_ai_chat_accepts_melds(monkeypatch):
+    seen = []
+    monkeypatch.setattr(main_module, "answer_ai_chat", lambda request: seen.append(request) or "東です。")
+    payload = _payload()
+    payload["context"]["melds"] = [{"type": "pon", "tiles": ["E", "E", "E"], "open": True}]
+
+    response = client.post("/api/v1/ai-chat", json=payload)
+
+    assert response.status_code == 200
+    assert seen[0].context.melds[0].tiles == ["E", "E", "E"]
+
+
 def test_ai_chat_rejects_invalid_context():
     payload = _payload()
     payload["context"]["purpose"] = "score"

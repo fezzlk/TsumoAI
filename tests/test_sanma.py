@@ -9,7 +9,7 @@ from app.hand_validation import validate_rule_state
 from app.hand_scoring import score_hand_shape
 from app.schemas import ContextInput, HandInput, RuleSet, Meld, TenpaiAnalysisRequest, DiscardAnalysisRequest, CallAnalysisRequest
 from app.scoring.payments import calculate_payments
-from app.scoring.dora import evaluate_dora, _next_dora
+from app.scoring.dora import evaluate_dora, next_dora
 
 SANMA = RuleSet(variant="sanma")
 HAND = ["1p", "2p", "3p", "4p", "5p", "6p", "7s", "8s", "9s", "E", "E", "E", "2s", "2s"]
@@ -49,9 +49,9 @@ def test_tile_supply_and_dora_cycles():
     assert sum(supply) == 108
     assert supply[0] == supply[8] == 4
     assert supply[1:8] == (0,) * 7
-    assert _next_dora("1m", SANMA) == "9m"
-    assert _next_dora("9m", SANMA) == "1m"
-    assert _next_dora("1m") == "2m"
+    assert next_dora("1m", SANMA) == "9m"
+    assert next_dora("9m", SANMA) == "1m"
+    assert next_dora("1m") == "2m"
 
 
 @pytest.mark.parametrize("tile", ["2m", "5m", "8m", "5mr"])

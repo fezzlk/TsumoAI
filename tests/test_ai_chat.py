@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.ai_chat import AIChatUnavailableError, answer_ai_chat
+from app.config import settings
 from app.schemas import AIChatRequest
 
 
@@ -22,7 +23,7 @@ def _request() -> AIChatRequest:
     )
 
 
-def test_answer_ai_chat_sends_structured_context():
+def test_answer_ai_chat_sends_brief_conversation_and_question():
     captured = {}
 
     class Completions:
@@ -41,9 +42,14 @@ def test_answer_ai_chat_sends_structured_context():
     answer = answer_ai_chat(_request(), client=client)
 
     assert answer == "東を切るのがおすすめです。"
-    assert captured["max_completion_tokens"] == 500
-    assert '"purpose":"discard"' in captured["messages"][1]["content"]
-    assert '"question":"何を切る？"' in captured["messages"][1]["content"]
+    assert captured["model"] == settings.openai_chat_model
+    assert "temperature" not in captured
+    system, brief, earlier, question = captured["messages"]
+    assert system["role"] == "system"
+    assert "【手牌】1m 2m 3m 東" in brief["content"]
+    assert "守備優先" in brief["content"]
+    assert earlier == {"role": "user", "content": "守備も考えて"}
+    assert question == {"role": "user", "content": "何を切る？"}
 
 
 def test_answer_ai_chat_rejects_empty_response():
