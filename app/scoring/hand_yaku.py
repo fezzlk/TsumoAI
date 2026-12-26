@@ -134,6 +134,10 @@ def _is_value_pair(tile: str, context: ContextInput) -> bool:
     return t in {context.round_wind.value, context.seat_wind.value, "P", "F", "C"}
 
 
+def _sequence_contains(start_tile: str, tile: str) -> bool:
+    return 0 <= tile_to_index(tile) - tile_to_index(start_tile) <= 2
+
+
 def _is_ryanmen_wait(start_tile: str, win_tile: str) -> bool:
     s = _normalize_tile(start_tile)
     w = _normalize_tile(win_tile)
@@ -253,11 +257,11 @@ def _check_pattern_yaku(
     closed_pon_count = sum(1 for k, _ in closed_melds if k == "pon")
     ankan_count = sum(1 for m in hand.melds if not m.open)
     concealed_pon_total = closed_pon_count + ankan_count
-    if context.win_type == "ron" and _normalize_tile(pair) != win:
-        for k, t in closed_melds:
-            if k == "pon" and _normalize_tile(t) == win:
-                concealed_pon_total -= 1
-                break
+    if context.win_type == "ron" and ("pon", win) in closed_melds:
+        # A ron tile opens the triplet it completes, unless a concealed sequence
+        # can take it instead (34m + 555m won on 5m keeps 555m concealed).
+        if not any(k == "chi" and _sequence_contains(t, win) for k, t in closed_melds):
+            concealed_pon_total -= 1
     if concealed_pon_total >= 3:
         yaku.append(YakuItem(name="三暗刻", han=2))
         han += 2

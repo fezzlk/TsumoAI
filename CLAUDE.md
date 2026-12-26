@@ -11,4 +11,5 @@
 
 ## Project-specific guidance
 
-Add repository-specific commands, architecture constraints, and verification steps here.
+- 画面や画面の移り変わりを変えたら、同じPRで `docs/` の画面設計書を直す。対象のコードは
+  `docs/design.toml`、画像の作り直し方は `scripts/design_docs/README.md` にある。

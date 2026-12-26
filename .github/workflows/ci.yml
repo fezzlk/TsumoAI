@@ -17,7 +17,8 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-      - run: pip install --requirement requirements.txt
+          cache-dependency-path: requirements*.txt
+      - run: pip install --requirement requirements-dev.txt
       - run: pytest -q
       - run: docker build --tag tsumoai:test .
 

@@ -42,7 +42,12 @@ def _point_label_from_han_fu(han: int, fu: int, rules: RuleSet) -> str:
 def _calc_points(
     context: ContextInput, han: int, fu: int, rules: RuleSet, base_override: int | None = None
 ) -> tuple[Points, Payments]:
-    return calculate_payments(context, han, fu, base_override, kazoe_yakuman_ari=rules.kazoe_yakuman_ari, player_count=3 if rules.variant == "sanma" else 4)
+    return calculate_payments(
+        context, han, fu, base_override,
+        kazoe_yakuman_ari=rules.kazoe_yakuman_ari,
+        player_count=3 if rules.variant == "sanma" else 4,
+        sanma_ron_honba=rules.sanma_ron_honba,
+    )
 
 
 def _calc_fu_for_pattern(
@@ -124,8 +129,9 @@ def score_hand_shape(hand: HandInput, context: ContextInput, rules: RuleSet) -> 
     dora_yaku = list(dora_items)
     dora_han_total = dora.dora + dora.aka_dora + dora.ura_dora + dora.nuki_dora
 
-    # Enumerate all interpretations, pick the one with highest points
-    best_received = -1
+    # Enumerate all interpretations, pick the one with highest points.
+    # From mangan up several can pay the same, so han and then fu break the tie.
+    best_rank = (-1, 0, 0)
     best_result: tuple | None = None
 
     # Standard meld interpretations
@@ -144,8 +150,9 @@ def score_hand_shape(hand: HandInput, context: ContextInput, rules: RuleSet) -> 
         all_yaku = ctx_yaku + tile_yaku + pat_yaku + dora_yaku
         label = _point_label_from_han_fu(total_han, fu, rules)
         points, payments = _calc_points(context, total_han, fu, rules)
-        if payments.total_received > best_received:
-            best_received = payments.total_received
+        rank = (payments.total_received, total_han, fu)
+        if rank > best_rank:
+            best_rank = rank
             best_result = (total_han, fu, fu_breakdown, all_yaku, label, points, payments)
 
     # Chiitoitsu interpretation
@@ -160,8 +167,9 @@ def score_hand_shape(hand: HandInput, context: ContextInput, rules: RuleSet) -> 
             all_yaku = ctx_yaku + tile_yaku + pat_yaku + dora_yaku
             label = _point_label_from_han_fu(total_han, fu, rules)
             points, payments = _calc_points(context, total_han, fu, rules)
-            if payments.total_received > best_received:
-                best_received = payments.total_received
+            rank = (payments.total_received, total_han, fu)
+            if rank > best_rank:
+                best_rank = rank
                 best_result = (total_han, fu, fu_breakdown, all_yaku, label, points, payments)
 
     if best_result is None:

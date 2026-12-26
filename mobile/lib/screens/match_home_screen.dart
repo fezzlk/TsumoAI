@@ -887,7 +887,7 @@ class _EndMatchDialog extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('計算結果は利用履歴に残ります', style: text.titleSmall),
-                                Text('終了後も設定の「利用履歴」から確認できます', style: muted),
+                                Text('ホームの「利用履歴」から確認できます', style: muted),
                               ],
                             ),
                           ),

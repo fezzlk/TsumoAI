@@ -17,7 +17,7 @@ docker compose up --build
 ```bash
 python3.14 -m venv venv
 venv/bin/python -m pip install --upgrade pip
-venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m pip install -r requirements-dev.txt
 venv/bin/python -m pytest -q
 ```
 
@@ -42,10 +42,10 @@ API docs:
 設計資料:
 
 - [製品・UI・システム全体設計](docs/tsumoai-product-ui-system-design.md)
-- [モバイルナビゲーション仕様](docs/tsumoai-mobile-navigation-spec.md)
-- [モバイルナビゲーション（draw.io）](docs/tsumoai-mobile-navigation.drawio)
-- [画面レイアウト仕様](docs/tsumoai-screen-layout-spec.md)
-- [画面レイアウト（draw.io）](docs/tsumoai-screen-layout.drawio)
+- [画面遷移の仕様](docs/tsumoai-mobile-navigation-spec.md)
+- [画面遷移図（draw.io）](docs/tsumoai-mobile-navigation.drawio)
+- [画面設計書（画面の画像つき）](docs/tsumoai-screen-layout-spec.md)
+- [旧設計のワイヤーフレーム（draw.io）](docs/tsumoai-screen-layout.drawio)
 
 Health check:
 
@@ -252,6 +252,8 @@ pytest -q
 ```
 
 - `tests/test_hand_scoring.py`: 点数算出モジュール単体テスト
+- `tests/test_scoring_crosscheck.py`: ランダムな和了形を外部の点数計算ライブラリ`mahjong`（MIT、テスト専用）と照合。
+  `requirements-dev.txt`を入れていない環境ではスキップされます。手数を増やす場合は`TSUMOAI_CROSSCHECK_HANDS=200000`を指定します
 - `tests/test_api_score.py`: `/score-ui` と `/api/v1/score` のAPIテスト
 
 ## Recognition Analysis Scripts
