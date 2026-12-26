@@ -217,7 +217,7 @@ class _Brief:
         if results and all(results):
             return f"役があるので、{win}"
         if results and not any(results):
-            return "ただし役がないので和了できない。切る牌を選ぶ必要がある"
+            return "ただし役がないのでツモ和了できない。切る牌を選ぶ必要がある"
         return by_yaku
 
     def _tsumo_results(self) -> list[bool]:

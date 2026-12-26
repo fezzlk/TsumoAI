@@ -140,7 +140,7 @@ _PON = {"type": "pon", "tiles": ["P", "P", "P"], "open": True}
 @pytest.mark.parametrize(
     "meld, send_melds, expected, forbidden",
     [
-        (_CHI, True, "役がないので和了できない", "ツモ和了できる"),
+        (_CHI, True, "役がないのでツモ和了できない", "ツモ和了できる"),
         (_PON, True, "役があるので、最後の牌を自分でツモったのなら、何も切らずにツモ和了できる", "役がない"),
         (_CHI, False, "鳴いているなら役が必要", "門前なので"),
     ],
