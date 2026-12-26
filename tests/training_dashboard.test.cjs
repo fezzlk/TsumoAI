@@ -8,7 +8,7 @@ const vm = require('node:vm');
 
 const source = readFileSync(path.join(__dirname, '../app/static/training_data.js'), 'utf8');
 
-function load({ respond = () => ({ status: 200, body: {} }) } = {}) {
+function load({ respond = () => ({ status: 200, body: {} }), IntersectionObserver } = {}) {
   const calls = [];
   const context = vm.createContext({
     window: {
@@ -22,7 +22,7 @@ function load({ respond = () => ({ status: 200, body: {} }) } = {}) {
       },
     },
     document: { getElementById: () => assert.fail('DOM must not be touched'), activeElement: null },
-    URL, URLSearchParams, Response, console, clearTimeout,
+    URL, URLSearchParams, Response, console, clearTimeout, IntersectionObserver,
     setTimeout: () => 0,
     confirm: () => true,
   });
@@ -103,6 +103,47 @@ test('paging asks for one extra entry and appends without replacing existing car
   await context.loadTrainingData('refresh');
   assert.equal(first.draft, '9m', 'a refresh keeps unsaved edits');
   assert.equal(state().list.ids.length, 100, 'a refresh keeps the loaded pages');
+});
+
+test('a refresh retries only the images that failed to load', async () => {
+  const observed = new Set();
+  let onIntersect;
+  class IntersectionObserver {
+    constructor(callback) { onIntersect = callback; }
+    observe(node) { observed.add(node); }
+    unobserve(node) { observed.delete(node); }
+  }
+  let imageStatus = 503;
+  const { context, calls, state } = load({
+    IntersectionObserver,
+    respond: (url) => (url.includes('/image/')
+      ? { status: url.endsWith('/bad') ? imageStatus : 200, body: {} }
+      : { status: 200, body: listBody([entry('bad'), entry('good')]) }),
+  });
+  const imageCalls = () => calls.filter((call) => call.url.includes('/image/')).map((call) => call.url.split('/').pop());
+  // 画面内に入った画像だけを読む動きを再現する。
+  const showImages = async () => {
+    onIntersect([...observed].map((target) => ({ isIntersecting: true, target })));
+    await new Promise((resolve) => { setImmediate(resolve); });
+  };
+  await context.loadTrainingData('refresh');
+  const [bad, good] = ['bad', 'good'].map((id) => state().cards.get(id));
+  [bad, good].forEach((card) => {
+    card.node = { dataset: { id: card.entry.id } };
+    observed.add(card.node);
+  });
+  await showImages();
+  assert.deepEqual([bad.imageStatus, good.imageStatus], ['failed', 'ready']);
+
+  imageStatus = 200;
+  await context.loadTrainingData('stats');
+  await showImages();
+  assert.deepEqual(imageCalls(), ['bad', 'good'], 'nothing is retried without a refresh');
+
+  await context.loadTrainingData('refresh');
+  await showImages();
+  assert.deepEqual([bad.imageStatus, good.imageStatus], ['ready', 'ready']);
+  assert.deepEqual(imageCalls(), ['bad', 'good', 'bad'], 'a loaded image is not fetched again');
 });
 
 test('a slower response for an old filter does not overwrite the current list', async () => {

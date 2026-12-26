@@ -611,6 +611,14 @@ function releaseImage(card) {
   Object.assign(card, {node: null, imageUrl: null, imageStatus: 'idle'});
 }
 
+// 一度失敗した画像は監視から外れているため、もう一度監視に入れて読み直す。
+function retryImage(card) {
+  card.imageStatus = 'idle';
+  if (!card.node) return;
+  if (imageObserver) imageObserver.observe(card.node);
+  else loadImage(card);
+}
+
 const imageObserver = typeof IntersectionObserver === 'function'
   ? new IntersectionObserver(items => items.forEach(item => {
     if (!item.isIntersecting) return;
@@ -853,6 +861,9 @@ async function loadTrainingData(mode) {
       const entries = body.entries || [];
       mergeEntries(state, entries.slice(0, limit), {replace: mode !== 'more', startedAt});
       Object.assign(list, {status: 'ready', error: null, limit, hasMore: entries.length > limit});
+      if (mode === 'refresh') {
+        state.cards.forEach(card => { if (card.imageStatus === 'failed') retryImage(card); });
+      }
     }
   } catch (error) {
     if (statsAreCurrent()) Object.assign(region, {status: 'error', error});
