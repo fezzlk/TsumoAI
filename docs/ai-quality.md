@@ -27,7 +27,7 @@ TsumoAI は次のバージョン付き評価セットを品質の正本として
 
 1. `python scripts/evaluate_ai_chat.py --show-brief` で、AIに渡す文を読む（無料）。
 2. `python scripts/evaluate_ai_chat.py --allow-paid --repeat 2` で全問に答えさせる。OpenAI APIの料金がかかる。
-   `gpt-6.2-sol` で19問を2回ずつ聞くと約20円。
+   `gpt-6.2-sol` で21問を2回ずつ聞くと約20円。
 3. 回答を「期待」と見比べ、事実の間違い、ルール上できない助言、伝えた状況の無視がないことを確認する。
 4. 実際の誤答が見つかったら、牌姿と短い質問だけを評価セットに加える。利用者を特定できる情報は入れない。
 
