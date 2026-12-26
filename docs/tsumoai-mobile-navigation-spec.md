@@ -1,7 +1,7 @@
 # TsumoAI 画面遷移の仕様
 
 - 更新日: 2026-12-26
-- 基準: main の `1f36f1d`。**現在の実装**を記述する
+- 基準: この文書と同じコミットの実装。**現在の実装**を記述する
 - 図: [画面遷移図（draw.io）](./tsumoai-mobile-navigation.drawio)
 - 各画面の中身と画像: [画面設計書](./tsumoai-screen-layout-spec.md)
 

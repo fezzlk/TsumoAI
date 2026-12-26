@@ -2,7 +2,7 @@
 
 - 更新日: 2026-12-26
 - 対象: モバイルアプリ（縦画面）、ブラウザ版アプリ（`/app/`）、Webページ
-- 基準: main の `1f36f1d`。**現在の実装**を記述する。未実装の設計は「[6. 未実装の目標設計](#6-未実装の目標設計)」に分けて置く
+- 基準: この文書と同じコミットの実装。**現在の実装**を記述する。未実装の設計は「[6. 未実装の目標設計](#6-未実装の目標設計)」に分けて置く
 - 画面の移り変わり: [画面遷移の仕様](./tsumoai-mobile-navigation-spec.md) と [画面遷移図（draw.io）](./tsumoai-mobile-navigation.drawio)
 - 旧設計のワイヤーフレーム: [tsumoai-screen-layout.drawio](./tsumoai-screen-layout.drawio)（2026-09の設計時の図。ページ名に「旧設計_」「目標_」を付けて残している。現在の配置は本書の画像を見る）
 
@@ -371,4 +371,5 @@ Googleでログインし、管理者の権限がある時だけ中身を表示�
 
 - 画面を変えるPRでは、本書の該当する節と画像を同じPRで直す。
 - 遷移が変わる時は、先に [画面遷移の仕様](./tsumoai-mobile-navigation-spec.md) を直し、それに合わせて図を直す。
-- 画像は [mobile/test/screenshots](../mobile/test/screenshots) の撮影用テストで作れる（M01・M05・M08・M11〜M16・M21など）。撮影から結果までの画像は、見本の写真とローカルのAPIをつないで撮影した。
+- 画像と画面遷移図は [scripts/design_docs/generate.sh](../scripts/design_docs/generate.sh) で作り直す。撮影から結果までの画像は、見本の写真とローカルのAPIをつないで撮る。
+- 直し忘れは、PRの `design-docs` チェックで見つける。対象のコードは [design.toml](./design.toml) にある。
