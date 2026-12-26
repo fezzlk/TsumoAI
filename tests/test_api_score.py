@@ -105,6 +105,8 @@ def test_recognize_only_endpoint_success(monkeypatch):
     assert body["hand_estimate"]["tiles_count"] == 14
     assert body["hand_estimate"]["slots"][0]["top"] == "1m"
     assert "recognizer warning" in body["warnings"]
+    # The paid fallback reports whichever model is configured.
+    assert body["model"] == {"name": main_module.settings.openai_model, "version": "api-current"}
 
 
 def test_recognize_only_heic_returns_guidance_when_heif_not_enabled(monkeypatch):
@@ -205,7 +207,7 @@ def test_recognition_feedback_saved_locally(tmp_path, monkeypatch):
                 for idx, tile in enumerate(["1m", "2m", "3m", "4p", "5p", "6p", "7s", "8s", "9s", "E", "E", "E", "2p", "2p"])
             ],
         },
-        "model": {"name": "gpt-4o-mini", "version": "api-current"},
+        "model": {"name": "gpt-6-luna", "version": "api-current"},
         "warnings": [],
     }
 

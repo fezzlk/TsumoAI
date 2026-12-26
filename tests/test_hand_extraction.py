@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 from PIL import Image
@@ -254,6 +255,21 @@ def test_call_model_for_slots_falls_back_to_chat_completions():
     assert not hasattr(client, "responses")
     payload = _call_model_for_slots(client, _tiny_jpeg_bytes())
     assert payload == {"tiles_count": 14, "slots": []}
+
+
+def test_call_model_for_slots_sends_only_parameters_the_model_accepts():
+    captured = {}
+
+    def create(**kwargs):
+        captured.update(kwargs)
+        message = SimpleNamespace(content='{"tiles_count": 14, "slots": []}')
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)))
+    _call_model_for_slots(client, _tiny_jpeg_bytes())
+
+    assert "temperature" not in captured
+    assert captured["reasoning_effort"] == "low"
 
 
 def _mock_no_local_recognizer(monkeypatch):

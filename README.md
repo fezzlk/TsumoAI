@@ -1,6 +1,6 @@
 # Mahjong Hand Score PoC
 
-FastAPI + OpenAI (`gpt-4o-mini`) で、手牌画像から候補抽出し、和了点を返すPoCです。
+FastAPI + OpenAI (`gpt-6-luna`) で、手牌画像から候補抽出し、和了点を返すPoCです。
 
 ## Quickstart
 
@@ -173,7 +173,7 @@ gcloud run jobs add-iam-policy-binding tsumoai-accuracy-eval \
   --role="roles/run.invoker"
 ```
 
-**費用の目安（週1回実行を想定）**: Cloud Scheduler は月3ジョブまで無料枠（他にスケジューラジョブが無ければ実質¥0、`gcloud scheduler jobs list` で事前確認推奨）。Cloud Run Job の実行時間はごく短く無料枠内。評価セット（`data/recognition_eval_set.jsonl`、8件）の画像を OpenAI (`gpt-4o-mini`) に送るコストは月あたり数円〜十数円程度。**合計で月100円は超えない見込み**ですが、評価セットを大きく増やす場合は比例して増加します。頻度を上げる（毎日等）場合も同様に確認してください。
+**費用の目安（週1回実行を想定）**: Cloud Scheduler は月3ジョブまで無料枠（他にスケジューラジョブが無ければ実質¥0、`gcloud scheduler jobs list` で事前確認推奨）。Cloud Run Job の実行時間はごく短く無料枠内。評価セット（`data/recognition_eval_set.jsonl`、8件）の画像を OpenAI (`gpt-6-luna`) に送るコストは月あたり数円〜十数円程度。**合計で月100円は超えない見込み**ですが、評価セットを大きく増やす場合は比例して増加します。頻度を上げる（毎日等）場合も同様に確認してください。
 
 ## Authentication and authorization
 
