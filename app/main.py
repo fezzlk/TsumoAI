@@ -3,15 +3,18 @@ from __future__ import annotations
 import json
 import logging
 import time
+import zlib
 from collections import defaultdict, deque
+from collections.abc import Iterator
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
@@ -28,7 +31,7 @@ from app.recognition_feedback_store import RecognitionFeedbackStore
 from app.recognition_job_manager import RecognitionJobManager
 from app.hand_scoring import score_hand_shape
 from app.hand_analysis import analyze_call_options, analyze_discard_options, analyze_tenpai
-from app.history_store import HistoryStore
+from app.history_store import HistoryDetailsTooLargeError, HistoryStore, details_json
 from app.user_settings_store import UserSettingsStore
 from app.question_template_store import QuestionTemplateStore
 from app.interpretation import interpret_observations, request_from_hand_estimate
@@ -106,6 +109,8 @@ app.mount("/static", StaticAssets(directory=STATIC_DIR), name="static")
 mount_web_app(app, Path(__file__).resolve().parent.parent / "web")
 gcs_feedback_store = GCSFeedbackStore()
 history_store = HistoryStore()
+# Call advice for one hand has reached 200,000 characters.
+MAX_HISTORY_DETAILS_CHARS = 1_000_000
 user_settings_store = UserSettingsStore()
 question_template_store = QuestionTemplateStore()
 gcs_dataset_store = GCSFeedbackStore(prefix=settings.gcs_dataset_prefix)
@@ -649,14 +654,48 @@ def update_official_ai_chat_templates(
 
 @app.get("/api/v1/history", response_model=HistoryListResponse)
 def list_history(
+    request: Request,
     limit: int = Query(default=200, ge=1, le=500),
     user: dict = Depends(get_current_user),
-) -> HistoryListResponse:
+) -> StreamingResponse:
     try:
-        items = history_store.list(user["uid"], limit=limit)
-        return HistoryListResponse(items=[HistoryItem.model_validate(item) for item in items])
+        entries = []
+        for item in history_store.list(user["uid"], limit=limit):
+            details = item.get("details")
+            # Read every entry once before responding: a broken one must be a
+            # 503, not a response that stops halfway.
+            details_json(details)
+            summary = HistoryItem.model_validate({**item, "details": {}})
+            entries.append((summary.model_dump_json(exclude={"details"}), details))
     except Exception as exc:
         raise HTTPException(status_code=503, detail="History synchronization is unavailable") from exc
+
+    chunks = _history_list_json(entries)
+    headers = {"Vary": "Accept-Encoding"}
+    if "gzip" in request.headers.get("accept-encoding", ""):
+        chunks = _gzip_chunks(chunks)
+        headers["Content-Encoding"] = "gzip"
+    return StreamingResponse(chunks, media_type="application/json", headers=headers)
+
+
+def _history_list_json(entries: list[tuple[str, Any]]) -> Iterator[bytes]:
+    """Build a HistoryListResponse one entry at a time.
+
+    200 large entries are about 36 MB of JSON, too much to hold in memory.
+    """
+    yield b'{"items":['
+    for index, (summary, details) in enumerate(entries):
+        separator = b"," if index else b""
+        yield separator + summary[:-1].encode() + b',"details":' + details_json(details) + b"}"
+    yield b"]}"
+
+
+def _gzip_chunks(chunks: Iterator[bytes]) -> Iterator[bytes]:
+    compressor = zlib.compressobj(level=5, wbits=zlib.MAX_WBITS | 16)
+    for chunk in chunks:
+        if compressed := compressor.compress(chunk):
+            yield compressed
+    yield compressor.flush()
 
 
 @app.put("/api/v1/history/{item_id}", response_model=HistoryItem)
@@ -666,12 +705,14 @@ def upsert_history(
     user: dict = Depends(get_current_user),
 ) -> HistoryItem:
     try:
-        if len(json.dumps(payload.details, ensure_ascii=False)) > 50_000:
+        if len(json.dumps(payload.details, ensure_ascii=False)) > MAX_HISTORY_DETAILS_CHARS:
             raise HTTPException(status_code=422, detail="History details are too large")
         stored = history_store.upsert(user["uid"], str(item_id), payload.model_dump(mode="json"))
         return HistoryItem.model_validate(stored)
     except HTTPException:
         raise
+    except HistoryDetailsTooLargeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=503, detail="History synchronization is unavailable") from exc
 
