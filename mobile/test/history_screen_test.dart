@@ -76,6 +76,18 @@ Future<void> _openScore(
 }
 
 void main() {
+  testWidgets('back button names the home screen that opens history', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(home: HistoryScreen(service: _HistoryWithCallAdvice())),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextButton, 'ホーム'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, '設定'), findsNothing);
+  });
+
   testWidgets('score history shows payments including 本場 and 供託', (
     tester,
   ) async {

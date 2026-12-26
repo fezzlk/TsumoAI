@@ -31,12 +31,12 @@
 | M20 | [開発者設定](#m20-開発者設定) | M10（管理者だけ） | `settings_screen.dart` |
 | M21 | [AIテンプレート管理](#m21-aiテンプレート管理) | M20 | `ai_chat_template_admin_screen.dart` |
 | M22 | [学習データ作成](#m22-学習データ作成) | M01（管理者＋表示ON） | `training_data_screen.dart` |
-| W01 | [トップ](#w01-トップ) `/` | ブラウザ、M20 | `app/main.py` |
+| W01 | [トップ](#w01-トップ) `/` | ブラウザ | `app/main.py` |
 | W02 | [点数算出UI](#w02-点数算出ui) `/score-ui` | W01 | `app/static/score_ui.html` |
 | W03 | [ブラウザ版アプリ](#w03-ブラウザ版アプリ) `/app/` | W01 | `mobile/`（Flutter web） |
 | W04 | [規約・ポリシー・アカウント削除案内](#w04-規約ポリシーアカウント削除案内) | W01、M10 | `app/main.py` |
 | W05 | [問い合わせ](#w05-問い合わせ) `/contact` | M10、M13 | `app/main.py`（転送） |
-| W06 | [管理画面](#w06-管理画面) `/training-data` | URL直接 | `app/static/` |
+| W06 | [管理画面](#w06-管理画面) `/training-data` | M20、URL直接 | `app/static/` |
 | W07 | 点数データセット `/score-dataset` | URL直接 | `app/static/score_dataset.html` |
 
 `mobile/lib/screens/` と `mobile/lib/widgets/` の接頭辞は省略した。
@@ -279,7 +279,7 @@
 - 撮影の診断記録を保存（元画像・枠・検出ログをクラウドへ送る）
 - 学習データ作成ボタンを表示（M01とM04に導線を出す）
 - AIチャットテンプレート管理 → M21
-- Web管理ダッシュボードを開く → 外部ブラウザでW01
+- Web管理ダッシュボードを開く → 外部ブラウザでW06
 
 ### M21 AIテンプレート管理
 
@@ -299,7 +299,7 @@ M14に出す状況と質問の型を、追加・編集・並べ替え・表示�
 
 <img src="screens/W01-top.png" width="480" alt="Webトップ">
 
-W03、W02、利用規約、プライバシーポリシーへのリンクを並べる。管理画面（W06）へのリンクはない。
+W03、W02、利用規約、プライバシーポリシーへのリンクを並べる。管理画面（W06）へのリンクはなく、M20かURLの直接入力で開く。
 
 ### W02 点数算出UI
 

@@ -653,7 +653,7 @@ class _DeveloperSettingsScreenState extends State<DeveloperSettingsScreen> {
                 title: const Text('Web管理ダッシュボードを開く'),
                 trailing: const Icon(Icons.open_in_new),
                 onTap: () => launchUrl(
-                  Uri.parse(AppConfig.apiBaseUrl),
+                  Uri.parse('${AppConfig.apiBaseUrl}/training-data'),
                   mode: LaunchMode.externalApplication,
                 ),
               ),
