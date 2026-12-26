@@ -31,7 +31,7 @@ def evaluate_dora(
 
 def _count_dora(hand: HandInput, indicators: list[str], rules: RuleSet | None = None) -> int:
     counts = Counter([*_all_tiles(hand), *hand.extracted_tiles])
-    return sum(counts.get(_next_dora(indicator, rules), 0) for indicator in indicators)
+    return sum(counts.get(next_dora(indicator, rules), 0) for indicator in indicators)
 
 
 def _all_tiles(hand: HandInput) -> list[str]:
@@ -41,7 +41,7 @@ def _all_tiles(hand: HandInput) -> list[str]:
     return tiles
 
 
-def _next_dora(indicator: str, rules: RuleSet | None = None) -> str:
+def next_dora(indicator: str, rules: RuleSet | None = None) -> str:
     tile = normalize_tile(indicator)
     if rules is not None and rules.variant == "sanma" and tile in {"1m", "9m"}:
         return "9m" if tile == "1m" else "1m"

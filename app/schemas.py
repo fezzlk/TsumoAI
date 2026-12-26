@@ -387,6 +387,8 @@ class AIChatMessage(BaseModel):
 class AIChatContext(BaseModel):
     purpose: Literal["discard", "call_advice"]
     tiles: list[TileCode] = Field(min_length=1, max_length=18)
+    # Included in `tiles` too. None: an app version that does not send calls.
+    melds: list[Meld] | None = Field(default=None, max_length=4)
     round_context: dict[str, Any] = Field(default_factory=dict)
     analysis: dict[str, Any] = Field(default_factory=dict)
     situation_tags: list[str] = Field(default_factory=list, max_length=10)
