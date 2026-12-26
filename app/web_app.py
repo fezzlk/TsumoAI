@@ -16,6 +16,16 @@ class WebAppFiles(StaticFiles):
         return response
 
 
+class StaticAssets(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        # The admin pages load scripts and styles by stable names. Without this,
+        # a browser may pair new HTML with an old script until a forced reload.
+        if path.endswith((".js", ".css")):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def mount_web_app(app: FastAPI, directory: Path) -> None:
     # API-only local development and unit tests do not require a Flutter build.
     if (directory / "index.html").is_file():

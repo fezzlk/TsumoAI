@@ -65,6 +65,14 @@ def test_training_data_viewer_page_available():
     assert '/static/training_data.js' in response.text
 
 
+def test_training_data_viewer_never_pairs_new_html_with_cached_scripts():
+    for path in ("/training-data", "/static/training_data.js", "/static/training_data.css", "/static/web_auth.js"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-cache"
+    assert "cache-control" not in client.get("/static/tiles/Mpu1m.png").headers
+
+
 def test_anonymous_recognition_rate_limit_returns_429(monkeypatch):
     main_module._recognition_rate_windows.clear()  # other tests share this process-global state
     monkeypatch.setattr(main_module.settings, "anonymous_recognition_requests_per_minute", 1)
