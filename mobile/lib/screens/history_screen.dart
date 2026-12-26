@@ -101,7 +101,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     : _syncing
                     ? '同期中…'
                     : '過去の確認とAI相談',
-                backLabel: '設定',
+                backLabel: 'ホーム',
                 trailing: const HeaderHomeButton(),
               ),
             ),

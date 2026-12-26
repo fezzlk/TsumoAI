@@ -3047,7 +3047,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 const SizedBox(height: AppSpacing.m),
                 _recognitionStatusCard(
                   title: '牌を識別しています',
-                  subtitle: '完了すると結果を自動で表示します',
+                  subtitle: '完了すると読み取り結果の確認に進みます',
                 ),
               ],
             ),
@@ -3194,7 +3194,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _recognitionComplete
-                      ? '条件を入力すると結果を表示します'
+                      ? '入力後に読み取り結果を確認できます'
                       : '条件入力と並行して処理しています',
                   style: _text.bodySmall,
                 ),
@@ -3389,7 +3389,7 @@ class _ScanScreenState extends State<ScanScreen> {
     children: [
       _recognitionStatusCard(
         title: '牌を識別しています',
-        subtitle: '入力は完了しています。完了すると結果を自動で表示します',
+        subtitle: '条件の入力は完了しています。識別が終わると読み取り結果の確認に進みます',
       ),
     ],
   );
