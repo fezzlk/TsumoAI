@@ -30,6 +30,7 @@ class AIChatSheet extends StatefulWidget {
     required this.tiles,
     required this.roundContext,
     required this.analysis,
+    this.melds,
     this.initialMessages = const [],
     this.onMessagesChanged,
     this.sender,
@@ -46,6 +47,9 @@ class AIChatSheet extends StatefulWidget {
   final List<String> tiles;
   final Map<String, dynamic> roundContext;
   final Map<String, dynamic> analysis;
+
+  /// Declared calls, whose tiles are also in [tiles]. Null when unknown.
+  final List<Map<String, dynamic>>? melds;
   final List<AIChatMessage> initialMessages;
   final ValueChanged<List<AIChatMessage>>? onMessagesChanged;
   final AIChatSender? sender;
@@ -65,6 +69,7 @@ class AIChatSheet extends StatefulWidget {
     required List<String> tiles,
     required Map<String, dynamic> roundContext,
     required Map<String, dynamic> analysis,
+    List<Map<String, dynamic>>? melds,
     List<AIChatMessage> initialMessages = const [],
     ValueChanged<List<AIChatMessage>>? onMessagesChanged,
     List<String> initialSituationTags = const [],
@@ -81,6 +86,7 @@ class AIChatSheet extends StatefulWidget {
         tiles: tiles,
         roundContext: roundContext,
         analysis: analysis,
+        melds: melds,
         initialMessages: initialMessages,
         onMessagesChanged: onMessagesChanged,
         initialSituationTags: initialSituationTags,
@@ -247,6 +253,7 @@ class _AIChatSheetState extends State<AIChatSheet> {
       tiles: widget.tiles,
       roundContext: widget.roundContext,
       analysis: widget.analysis,
+      melds: widget.melds,
       situationTags: _situationTags.toList(),
     );
   }

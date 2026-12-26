@@ -253,6 +253,7 @@ class ApiClient {
     required Map<String, dynamic> roundContext,
     required Map<String, dynamic> analysis,
     required List<String> situationTags,
+    List<Map<String, dynamic>>? melds,
   }) async {
     try {
       final response = await _dio.post(
@@ -273,6 +274,9 @@ class ApiClient {
           'context': {
             'purpose': purpose,
             'tiles': tiles,
+            // Left out when unknown, so the server does not assume a closed
+            // hand for history saved before calls were recorded.
+            'melds': ?melds,
             'round_context': roundContext,
             'analysis': analysis,
             'situation_tags': situationTags,

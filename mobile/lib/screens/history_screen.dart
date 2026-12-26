@@ -446,6 +446,10 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
         .map((tile) => tile.toString())
         .toList(growable: false);
     final analysis = _historyMap(_entry.details['result']);
+    // Entries saved before calls were recorded have no 'melds'.
+    final melds = (_entry.details['melds'] as List<dynamic>?)
+        ?.map(_historyMap)
+        .toList(growable: false);
     final roundContext = {
       ..._historyMap(_entry.details['context']),
       'rules':
@@ -459,6 +463,7 @@ class _HistoryDetailScreenState extends State<HistoryDetailScreen> {
       tiles: tiles,
       roundContext: roundContext,
       analysis: analysis,
+      melds: melds,
       initialMessages: _conversation,
       onMessagesChanged: (messages) {
         // Each write is isolated: one failed save must not leave the queue

@@ -213,6 +213,9 @@ class _ScanScreenState extends State<ScanScreen> {
   late ScanPurpose _purpose;
   late HandOperation _operation;
   Map<String, dynamic>? _analysisResult;
+
+  /// Calls in the hand that [_analysisResult] describes.
+  List<Map<String, dynamic>> _analyzedMelds = const [];
   List<AIChatMessage> _chatMessages = [];
   final RequestEpoch _requestEpoch = RequestEpoch();
 
@@ -1703,7 +1706,12 @@ class _ScanScreenState extends State<ScanScreen> {
             extractedTiles: _extractedTiles,
           );
           if (mounted && _requestEpoch.isCurrent(requestEpoch)) {
-            setState(() => _analysisResult = result);
+            setState(() {
+              _analysisResult = result;
+              _analyzedMelds = state.hand.melds
+                  .map((meld) => meld.toAnalysisJson())
+                  .toList(growable: false);
+            });
             await _saveAnalysisHistory(result);
             if (!mounted || !_requestEpoch.isCurrent(requestEpoch)) return;
             if (showResultDialog) _showResultDialog();
@@ -1717,7 +1725,12 @@ class _ScanScreenState extends State<ScanScreen> {
             extractedTiles: _extractedTiles,
           );
           if (mounted && _requestEpoch.isCurrent(requestEpoch)) {
-            setState(() => _analysisResult = result);
+            setState(() {
+              _analysisResult = result;
+              _analyzedMelds = state.hand.melds
+                  .map((meld) => meld.toAnalysisJson())
+                  .toList(growable: false);
+            });
             await _saveAnalysisHistory(result);
             if (!mounted || !_requestEpoch.isCurrent(requestEpoch)) return;
             if (showResultDialog) _showResultDialog();
@@ -1731,7 +1744,12 @@ class _ScanScreenState extends State<ScanScreen> {
             extractedTiles: _extractedTiles,
           );
           if (mounted && _requestEpoch.isCurrent(requestEpoch)) {
-            setState(() => _analysisResult = result);
+            setState(() {
+              _analysisResult = result;
+              _analyzedMelds = state.hand.melds
+                  .map((meld) => meld.toAnalysisJson())
+                  .toList(growable: false);
+            });
             await _saveAnalysisHistory(result);
             if (!mounted || !_requestEpoch.isCurrent(requestEpoch)) return;
             if (showResultDialog) _showResultDialog();
@@ -1865,6 +1883,7 @@ class _ScanScreenState extends State<ScanScreen> {
           },
           'rule_settings': widget.ruleSettings.toJson(),
           'extracted_tiles': _extractedTiles,
+          'melds': _analyzedMelds,
           'result': result,
           if (_chatMessages.isNotEmpty)
             'ai_conversation': _chatMessages
@@ -1910,6 +1929,7 @@ class _ScanScreenState extends State<ScanScreen> {
         "extracted_tiles": _extractedTiles,
       },
       analysis: {...result, 'selected_call': ?selectedCall},
+      melds: _analyzedMelds,
       initialMessages: _chatMessages,
       initialSituationTags: [?discardFocus],
       initialDraft: discardFocus == null

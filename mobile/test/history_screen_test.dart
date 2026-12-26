@@ -3,8 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tsumoai_mobile/models/history_entry.dart';
 import 'package:tsumoai_mobile/screens/history_screen.dart';
 import 'package:tsumoai_mobile/services/history_service.dart';
+import 'package:tsumoai_mobile/widgets/ai_chat_sheet.dart';
 
 class _HistoryWithCallAdvice extends HistoryService {
+  _HistoryWithCallAdvice({this.melds});
+
+  /// Null imitates an entry saved before calls were recorded.
+  final List<Map<String, Object>>? melds;
+
   @override
   Future<List<HistoryEntry>> loadLocal() async => [
     HistoryEntry(
@@ -15,10 +21,11 @@ class _HistoryWithCallAdvice extends HistoryService {
       title: '鳴き判断',
       summary: '鳴き候補 1件',
       roundLabel: '東2局 1本場',
-      details: const {
-        'tiles': ['1m', '2m', '4m'],
-        'context': {'round_wind': 'E', 'seat_wind': 'S'},
-        'result': {
+      details: {
+        'tiles': const ['1m', '2m', '4m'],
+        'context': const {'round_wind': 'E', 'seat_wind': 'S'},
+        'melds': ?melds,
+        'result': const {
           'current_shanten': 2,
           'calls': [
             {
@@ -163,4 +170,34 @@ void main() {
       expect(find.text('推奨'), findsOneWidget);
     },
   );
+
+  testWidgets('AI chat reopened from history receives the saved calls', (
+    tester,
+  ) async {
+    const pon = {
+      'type': 'pon',
+      'tiles': ['P', 'P', 'P'],
+      'open': true,
+    };
+    for (final melds in [
+      const [pon],
+      null,
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: HistoryScreen(service: _HistoryWithCallAdvice(melds: melds)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('鳴き判断'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('AIに質問'));
+      await tester.tap(find.text('AIに質問'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(tester.widget<AIChatSheet>(find.byType(AIChatSheet)).melds, melds);
+    }
+  });
 }
