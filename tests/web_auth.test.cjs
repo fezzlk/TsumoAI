@@ -132,6 +132,21 @@ test('anonymous submissions show a login prompt without sending a request', asyn
   assert.equal(h.element('webLogoutBtn').hidden, true);
 });
 
+test('a page can replace the signed-out message without hiding other login messages', async () => {
+  const h = createHarness();
+  await h.signOut();
+  assert.match(h.element('webAuthStatus').textContent, /投稿するには/, 'the default is for pages that accept submissions');
+
+  const attribute = readStatic('training_data.html').match(/id="webAuthStatus"[^>]*data-signed-out-message="([^"]+)"/);
+  assert.ok(attribute, 'the admin page sets its own message');
+  h.element('webAuthStatus').dataset = { signedOutMessage: attribute[1] };
+  await h.signOut();
+  assert.equal(h.element('webAuthStatus').textContent, attribute[1]);
+  assert.doesNotMatch(attribute[1], /投稿/);
+  await h.signIn({ admin: true });
+  assert.match(h.element('webAuthStatus').textContent, /ログイン中（管理者）/);
+});
+
 test('waits for restored login and preserves body and headers when attaching the ID token', async () => {
   const h = createHarness();
   const pending = h.context.TsumoAuth.fetch('/api/v1/score/feedback', {
