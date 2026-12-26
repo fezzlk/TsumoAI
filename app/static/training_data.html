@@ -16,7 +16,7 @@
     <p>管理者アカウントでログインしてください</p>
     <button class="button button-primary" id="webLoginBtn">Googleでログイン</button>
     <button class="button button-secondary" id="webLogoutBtn" hidden>ログアウト</button>
-    <div class="error" id="webAuthStatus" role="alert"></div>
+    <div class="error" id="webAuthStatus" role="alert" data-signed-out-message="未ログインです。"></div>
   </div>
 
   <!-- 管理者と確認できるまで hidden のまま。値はすべて training_data.js が API の応答から入れる。 -->
@@ -159,7 +159,7 @@
     </article>
   </template>
 
-  <script src="/static/web_auth.js?v=2"></script>
-  <script src="/static/training_data.js?v=2"></script>
+  <script src="/static/web_auth.js?v=3"></script>
+  <script src="/static/training_data.js?v=3"></script>
 </body>
 </html>

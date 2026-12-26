@@ -105,7 +105,7 @@
       if (currentGeneration !== generation) return;
       status.textContent = user
         ? `${user.email || user.displayName || "ユーザー"} でログイン中${isAdmin ? "（管理者）" : ""}${error}`
-        : "未ログインです。投稿するには Google でログインしてください。";
+        : status.dataset?.signedOutMessage || "未ログインです。投稿するには Google でログインしてください。";
       publish();
     }, (error) => {
       status.textContent = `認証を確認できません: ${error.message}`;
