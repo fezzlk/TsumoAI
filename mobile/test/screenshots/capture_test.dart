@@ -128,7 +128,9 @@ Future<void> _capture(
 class _SampleHistoryService extends HistoryService {
   @override
   Future<List<HistoryEntry>> loadLocal() async {
-    final now = DateTime.now().toUtc();
+    // Noon today, so the image does not depend on when it is rendered.
+    final today = DateTime.now();
+    final now = DateTime(today.year, today.month, today.day, 12).toUtc();
     HistoryEntry entry(
       int minutesAgo,
       String purpose,

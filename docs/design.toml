@@ -1,0 +1,27 @@
+# 本番と同期させる設計書と、それが説明しているコード。
+# sources を変えたPRでは、設計書か assets も直すか、コミットメッセージに Design-Docs: none（理由） と書く。
+# 仕組み: https://github.com/fezzlk/doc-shelf
+# app/main.py にもW01・W04・W05の画面があるが、ほとんどのPRで変わるため対象にしていない。
+
+[[documents]]
+path = "docs/tsumoai-screen-layout-spec.md"
+assets = ["docs/screens/**"]
+sources = [
+    "mobile/lib/main.dart",
+    "mobile/lib/screens/**",
+    "mobile/lib/widgets/**",
+    "mobile/lib/theme/**",
+    "app/static/*.html",
+    "app/static/*.css",
+    "app/static/*.js",
+]
+
+# 画面の移り変わりが変わらず、画面設計書だけを直したPRも通す
+[[documents]]
+path = "docs/tsumoai-mobile-navigation-spec.md"
+assets = [
+    "docs/tsumoai-mobile-navigation.drawio",
+    "docs/tsumoai-screen-layout-spec.md",
+    "docs/screens/**",
+]
+sources = ["mobile/lib/main.dart", "mobile/lib/screens/**"]
