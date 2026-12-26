@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "gpt-6-luna"
     openai_chat_model: str = "gpt-6.2-sol"
     recognize_ensemble_passes: int = 3
     image_ttl_hours: int = 24

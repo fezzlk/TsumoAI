@@ -24,6 +24,10 @@ Detect exactly 14 winning-hand tiles from a single image.
 Use tile codes: 1m-9m,1p-9p,1s-9s,E,S,W,N,P,F,C,5mr,5pr,5sr.
 For each slot, return top and up to 3 candidates with confidence [0,1]."""
 
+# Longer reasoning was no more accurate on the evaluation photos and could
+# exceed the request timeout. These models reject a custom temperature.
+RECOGNITION_REASONING_EFFORT = "low"
+
 
 logger = logging.getLogger(__name__)
 
@@ -213,13 +217,13 @@ def _call_model_for_slots(client: OpenAI, image_bytes: bytes) -> dict[str, Any]:
                     ],
                 },
             ],
-            temperature=0,
+            reasoning={"effort": RECOGNITION_REASONING_EFFORT},
         )
         output_text = response.output_text
     else:
         response = client.chat.completions.create(
             model=settings.openai_model,
-            temperature=0,
+            reasoning_effort=RECOGNITION_REASONING_EFFORT,
             response_format={"type": "json_object"},
             messages=[
                 {"role": "system", "content": SYSTEM_PROMPT},

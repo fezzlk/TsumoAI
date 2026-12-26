@@ -71,7 +71,8 @@ class ImageMeta(BaseModel):
 
 
 class ModelMeta(BaseModel):
-    name: Literal["gpt-4o-mini", "tflite-mobilenetv2"]
+    # "tflite-mobilenetv2", or the configured OPENAI_MODEL for the fallback.
+    name: str = Field(min_length=1, max_length=100)
     version: str
 
 
