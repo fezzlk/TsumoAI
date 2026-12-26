@@ -16,6 +16,8 @@ from pydantic import BaseModel, ValidationError
 from app.call_outlook import BONUS_NAMES, NO_YAKU_ERROR
 from app.domain.tiles import is_tile_code, normalize_tile, tile_to_index
 from app.hand_analysis import analyze_tenpai
+from app.hand_scoring import score_hand_shape
+from app.hand_validation import validate_winning_hand
 from app.schemas import (
     AIChatContext,
     CallAnalysisResponse,
@@ -23,6 +25,7 @@ from app.schemas import (
     ContextInput,
     DiscardAnalysisResponse,
     DiscardAnalysisResult,
+    HandInput,
     Meld,
     RuleSet,
     ScoreResult,
@@ -188,15 +191,7 @@ class _Brief:
         else:
             lines.append("【解析】")
         if analysis.hand_shanten == -1:
-            condition = {
-                True: "門前なので門前清自摸和が付く",
-                False: "役が必要",
-                None: "門前なら門前清自摸和が付く。鳴いているなら役が必要",
-            }[self.menzen]
-            lines.append(
-                "【重要】この14枚はすでに和了形。最後の牌を自分でツモったのなら、何も切らずにツモ和了できる"
-                f"（{condition}）。どの質問でも、最初にこれを伝える"
-            )
+            lines.append(f"【重要】この手牌はすでに和了形。{self._complete_hand_text()}。どの質問でも、最初にこれを伝える")
         lines.append("この解析は切る牌だけを調べたもの。他家の牌を鳴いた後の形は調べていない")
 
         best = min(item.shanten for item in analysis.discards)
@@ -211,6 +206,43 @@ class _Brief:
             lines.append("この一覧にない牌を切っても、一覧の先頭より良くはならない")
         return lines
 
+    def _complete_hand_text(self) -> str:
+        win = "最後の牌を自分でツモったのなら、何も切らずにツモ和了できる"
+        if self.menzen:
+            return f"門前なので門前清自摸和が付き、{win}"
+        by_yaku = "ツモ和了できるかは、この情報では分からない"
+        if self.menzen is None:
+            return f"鳴いていなければ門前清自摸和が付き、{win}。鳴いているなら役が必要で、{by_yaku}"
+        results = self._tsumo_results()
+        if results and all(results):
+            return f"役があるので、{win}"
+        if results and not any(results):
+            return "ただし役がないのでツモ和了できない。切る牌を選ぶ必要がある"
+        return by_yaku
+
+    def _tsumo_results(self) -> list[bool]:
+        """Whether an open complete hand has a yaku, for each tile it may have drawn last."""
+        if self.melds is None or self.round is None:
+            return []
+        context = self.round.model_copy(
+            update={"win_type": "tsumo", "houtei": False, "chankan": False, "aka_dora_count": 0}
+        )
+        results = []
+        for tile in dict.fromkeys(self.closed):
+            hand = HandInput(
+                closed_tiles=self.closed, melds=self.melds, win_tile=tile, extracted_tiles=self.extracted
+            )
+            try:
+                validate_winning_hand(hand, context)
+                score_hand_shape(hand, context, self.rules)
+            except ValueError as error:
+                if str(error) != NO_YAKU_ERROR:
+                    return []
+                results.append(False)
+            else:
+                results.append(True)
+        return results
+
     def _discard_line(self, item: DiscardAnalysisResult) -> str:
         if item.shanten == 0:
             waits = "、".join(self._wait_texts(item))
@@ -222,12 +254,12 @@ class _Brief:
         return f"- {_tile(discard)}切り→{_shanten(item.shanten)}、受け入れ{item.total_remaining}枚（{waits}）"
 
     def _wait_texts(self, item: DiscardAnalysisResult) -> list[str]:
-        return self._engine_wait_texts(item.discard) or [
+        return self._engine_wait_texts(item) or [
             f"{_tile(wait.tile)}残り{wait.remaining}枚{self._sent_score_text(wait.score, wait.score_error)}"
             for wait in item.improving_tiles
         ]
 
-    def _engine_wait_texts(self, discard: str) -> list[str]:
+    def _engine_wait_texts(self, item: DiscardAnalysisResult) -> list[str]:
         """Score ron and tsumo separately; needs to know the hand's calls.
 
         The app's own analysis scores only the win type selected on screen
@@ -236,7 +268,7 @@ class _Brief:
         if self.melds is None or self.round is None:
             return []
         closed = list(self.closed)
-        held = next((tile for tile in (discard, f"{discard}r") if tile in closed), None)
+        held = next((tile for tile in (item.discard, f"{item.discard}r") if tile in closed), None)
         if held is None:
             return []
         closed.remove(held)
@@ -256,9 +288,13 @@ class _Brief:
             return []
         if result.shanten != 0:
             return []
+        # Only the app's analysis knows that the discarded tile is used up too.
+        remaining = {wait.tile: wait.remaining for wait in item.improving_tiles}
+        if remaining.keys() != {wait.tile for wait in result.improving_tiles}:
+            return []
         texts = []
         for wait in result.improving_tiles:
-            text = f"{_tile(wait.tile)}残り{wait.remaining}枚"
+            text = f"{_tile(wait.tile)}残り{remaining[wait.tile]}枚"
             if wait.ron_score is not None:
                 score = wait.ron_score
                 text += f"・{self._riichi_label()}ロン{score.han}翻{score.points.ron}点（{'、'.join(_yaku_names(score))}）"

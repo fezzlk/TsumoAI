@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -130,6 +131,46 @@ def test_melds_that_do_not_match_the_tiles_are_treated_as_unknown():
 def test_complete_hand_is_announced():
     assert "すでに和了形" in _brief(CASES["already_win"])
     assert "すでに和了形" not in _brief(CASES["tenpai_basic"])
+
+
+_CHI = {"type": "chi", "tiles": ["1m", "2m", "3m"], "open": True}
+_PON = {"type": "pon", "tiles": ["P", "P", "P"], "open": True}
+
+
+@pytest.mark.parametrize(
+    "meld, send_melds, expected, forbidden",
+    [
+        (_CHI, True, "役がないのでツモ和了できない", "ツモ和了できる"),
+        (_PON, True, "役があるので、最後の牌を自分でツモったのなら、何も切らずにツモ和了できる", "役がない"),
+        (_CHI, False, "鳴いているなら役が必要", "門前なので"),
+    ],
+)
+def test_open_complete_hand_needs_a_yaku_to_win(meld, send_melds, expected, forbidden):
+    case = _case(closed_tiles="7m 8m 9m 2p 3p 4p 6s 7s 8s N N".split(), melds=[meld])
+    line = _line(_brief(case, send_melds=send_melds), "【重要】")
+    assert expected in line
+    assert forbidden not in line
+
+
+def test_open_complete_hand_is_unknown_when_the_round_cannot_be_read():
+    request = build_request(_case(closed_tiles="7m 8m 9m 2p 3p 4p 6s 7s 8s N N".split(), melds=[_PON]))
+    del request.context.round_context["round_wind"]
+    line = _line(build_ai_chat_brief(request.context, request.message), "【重要】")
+    assert "この情報では分からない" in line
+
+
+def test_waits_on_the_discarded_tile_count_it_as_used():
+    seven_pairs = "1m 1m 2m 2m 3m 3m 4p 4p 5p 5p 6s 6s 7s 7s".split()
+    line = _line(_brief(_case(closed_tiles=seven_pairs)), "- 1m切り")
+    assert "受け入れ2枚（1m残り2枚" in line
+
+
+@pytest.mark.parametrize("case_id", [key for key, case in CASES.items() if case["purpose"] == "discard"])
+def test_wait_counts_add_up_to_the_stated_total(case_id):
+    for line in _brief(CASES[case_id]).splitlines():
+        if "→テンパイ、受け入れ" in line:
+            total = int(re.search(r"受け入れ(\d+)枚", line).group(1))
+            assert sum(map(int, re.findall(r"残り(\d+)枚", line))) == total
 
 
 def test_calls_are_limited_and_the_asked_tile_comes_first():
