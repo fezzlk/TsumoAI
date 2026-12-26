@@ -51,6 +51,58 @@ void main() {
     },
   );
 
+  test('askAi sends known calls and leaves unknown ones out', () async {
+    final contexts = <Map<String, dynamic>>[];
+    final dio = Dio();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          contexts.add(
+            Map<String, dynamic>.from((options.data as Map)['context'] as Map),
+          );
+          handler.resolve(
+            Response(
+              requestOptions: options,
+              statusCode: 200,
+              data: {'answer': '回答'},
+            ),
+          );
+        },
+      ),
+    );
+    final client = ApiClient(
+      dio: dio,
+      baseUrl: 'https://example.test',
+      authTokenProvider: () async => 'firebase-token',
+    );
+    const pon = {
+      'type': 'pon',
+      'tiles': ['P', 'P', 'P'],
+      'open': true,
+    };
+
+    for (final melds in [
+      const [pon],
+      const <Map<String, dynamic>>[],
+      null,
+    ]) {
+      await client.askAi(
+        message: '何を切る？',
+        conversation: const [],
+        purpose: 'discard',
+        tiles: const ['P', 'P', 'P', '1m', '2m'],
+        roundContext: const {},
+        analysis: const {},
+        situationTags: const [],
+        melds: melds,
+      );
+    }
+
+    expect(contexts[0]['melds'], [pon]);
+    expect(contexts[1]['melds'], isEmpty);
+    expect(contexts[2].containsKey('melds'), isFalse);
+  });
+
   test('fetchAiUsage parses the monthly allowance', () async {
     final dio = Dio();
     dio.interceptors.add(
